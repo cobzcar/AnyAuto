@@ -245,7 +245,7 @@ public final class DashboardActivity extends Activity {
     }
 
     /** Map density compared with the dashboard's (smaller = smaller indications, more map). */
-    private static final float MAP_SCALE = 0.75f;
+    private static final float MAP_SCALE = 0.85f;
 
     /** Gives the map display this surface and starts the map app on it (an app already there just comes to the front). */
     private void startMap(Surface surface, int w, int h) {
