@@ -27,7 +27,7 @@ final class WeatherCard extends FrameLayout {
         content = new LinearLayout(c);
         content.setOrientation(LinearLayout.VERTICAL);
         content.setGravity(Gravity.CENTER_HORIZONTAL);
-        content.setPadding(dp(8), dp(8), dp(14), dp(12));
+        content.setPadding(dp(8), dp(12), dp(18), dp(14));
 
         temp = Ui.text(c, "", 36, true, Color.WHITE);
         temp.setIncludeFontPadding(true);
