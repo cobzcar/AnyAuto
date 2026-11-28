@@ -94,7 +94,7 @@ public final class DashboardActivity extends Activity {
             long now = System.currentTimeMillis();
             if (now - lastTripSave > 10_000L) {
                 lastTripSave = now;
-                Prefs.setTripMeters(DashboardActivity.this, tripMeters);
+                if (!preview) Prefs.setTripMeters(DashboardActivity.this, tripMeters);
             }
             // the first fix, when there was no position for the weather yet
             if (!weatherShown) loadWeather();
@@ -135,6 +135,9 @@ public final class DashboardActivity extends Activity {
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
+        preview = getIntent().getBooleanExtra(EXTRA_PREVIEW, false);
+        // the preview on the phone: landscape, like the car screen
+        if (preview) setRequestedOrientation(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
         host = new AppWidgetHost(this, Widgets.HOST_ID);
 
         LinearLayout row = new LinearLayout(this);
@@ -191,7 +194,7 @@ public final class DashboardActivity extends Activity {
         ui.removeCallbacks(clockTick);
         ui.removeCallbacks(weatherTick);
         stopLocation();
-        Prefs.setTripMeters(this, tripMeters);
+        if (!preview) Prefs.setTripMeters(this, tripMeters);
         super.onStop();
     }
 
@@ -206,6 +209,12 @@ public final class DashboardActivity extends Activity {
     // ------------------------------------------------------------------ the live map
 
     private void buildMap() {
+        if (preview) { // no live map in the preview: it runs on the car's display only
+            TextView t = Ui.text(this, "Carte (en voiture)", 16, true, 0x99FFFFFF);
+            t.setGravity(Gravity.CENTER);
+            mapBox.addView(t, matchParent());
+            return;
+        }
         map = new SurfaceView(this);
         map.setOutlineProvider(new ViewOutlineProvider() {
             @Override
@@ -243,6 +252,10 @@ public final class DashboardActivity extends Activity {
         mapNote.setVisibility(View.GONE);
         mapBox.addView(mapNote, matchParent());
     }
+
+    /** Set by the dashboard settings' preview button: shown on the phone, without the live map. */
+    static final String EXTRA_PREVIEW = "preview";
+    private boolean preview;
 
     /** The clock face's height as a part of the clock card's (the marks, the drop and the hands follow). */
     private static final float FACE_HEIGHT = 0.97f;

@@ -52,6 +52,10 @@ public final class DashboardSetupActivity extends Activity {
                 new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)));
         map = row(list, "Map (runs live on the left)", v -> chooseApp());
         location = row(list, "Location (speed and weather)", v -> askLocation());
+        row(list, "Aperçu sur le téléphone", v -> startActivity(new Intent(this, DashboardActivity.class)
+                .putExtra(DashboardActivity.EXTRA_PREVIEW, true)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)))
+                .setText("Le dashboard en paysage sur ce téléphone, sans la carte. Retour pour fermer.");
 
         ScrollView scroll = new ScrollView(this);
         scroll.addView(list);
