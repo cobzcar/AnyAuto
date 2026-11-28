@@ -60,18 +60,19 @@ final class WeatherCard extends FrameLayout {
     }
 
     /** Sizes everything from the clock card's height {@code h}, in pixels. */
-    void fit(int h) {
-        temp.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, h * TEMP_SIZE);
-        condition.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, h * 0.10f);
-        condition.setMaxWidth(Math.round(h * 0.85f)); // a long one ("Partiellement nuageux") goes on 2 lines
-        message.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, h * 0.075f);
-        LinearLayout.LayoutParams ilp = (LinearLayout.LayoutParams) icon.getLayoutParams();
-        ilp.width = ilp.height = Math.round(h * 0.30f);
-        ilp.topMargin = Math.round(h * 0.03f);
-        icon.setLayoutParams(ilp);
-        int side = Math.round(h * 0.075f);
-        content.setPadding(side, Math.round(h * 0.09f), side, Math.round(h * 0.085f));
-    }
+void fit(int h) {
+    temp.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, h * 0.185f);
+    condition.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, h * 0.10f);
+    condition.setMaxWidth(Math.round(h * 0.85f));
+    message.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, h * 0.075f);
+    LinearLayout.LayoutParams ilp = (LinearLayout.LayoutParams) icon.getLayoutParams();
+    ilp.width = ilp.height = Math.round(h * 0.27f);
+    ilp.topMargin = Math.round(h * 0.04f);
+    icon.setLayoutParams(ilp);
+    int leftPad = Math.round(h * 0.07f);
+    int rightPad = Math.round(h * 0.095f);
+    content.setPadding(leftPad, Math.round(h * 0.105f), rightPad, Math.round(h * 0.075f));
+}
 
     /** Shows a short message instead of the weather (waiting for the GPS, location not allowed, ...). */
     void message(String text) {
