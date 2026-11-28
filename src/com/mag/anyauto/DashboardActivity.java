@@ -466,7 +466,9 @@ public final class DashboardActivity extends Activity {
         } catch (RuntimeException ignored) {
         }
     }
-
+    private static void applySoftShadow(TextView tv) {
+    tv.setShadowLayer(4f, 0f, 2f, 0x55000000);
+}
     private void updateClockText() {
         Date now = new Date();
         boolean h24 = DateFormat.is24HourFormat(this);
