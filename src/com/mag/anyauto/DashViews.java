@@ -39,6 +39,8 @@ final class DashViews {
         /** Mark radius (12, 3, 6 and 9 o'clock are bigger), drop radius: parts of the logo's width. */
         private static final float BIG = 0.032f, SMALL = 0.018f, DROP_R = 0.034f;
         private static final int MARK = 0x66FFFFFF, DROP = 0xFF4DA3FF;
+        /** The hands' opacity, 0 to 255. */
+        private static final int HANDS_ALPHA = 150;
         private static final int N = TRACK.length / 2;
         private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Path oct = new Path();
@@ -131,14 +133,18 @@ final class DashViews {
             p.setColor(DROP);
             cv.drawCircle(sx, sy, sr, p);
 
+            // the hands see-through (drawn whole, then laid down at HANDS_ALPHA, so where they
+            // cross is no brighter)
+            int layer = cv.saveLayerAlpha(0, 0, getWidth(), getHeight(), HANDS_ALPHA);
             p.setStyle(Paint.Style.STROKE);
             p.setStrokeCap(Paint.Cap.ROUND);
-            p.setStrokeWidth(a * 0.04f);
-            p.setColor(0xF2FFFFFF);
-            hand(cv, cx, cy, hr * 30f, 0, a * 0.24f);
-            hand(cv, cx, cy, min * 6f, 0, a * 0.36f);
+            p.setStrokeWidth(a * 0.06f);
+            p.setColor(0xFFFFFFFF);
+            hand(cv, cx, cy, hr * 30f, 0, a * 0.27f);
+            hand(cv, cx, cy, min * 6f, 0, a * 0.40f);
             p.setStyle(Paint.Style.FILL);
-            cv.drawCircle(cx, cy, a * 0.03f, p);
+            cv.drawCircle(cx, cy, a * 0.045f, p);
+            cv.restoreToCount(layer);
 
             postInvalidateDelayed(33); // about 30 images a second, for the drop's glide
         }

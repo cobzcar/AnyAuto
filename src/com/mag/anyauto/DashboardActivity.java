@@ -244,6 +244,9 @@ public final class DashboardActivity extends Activity {
         mapBox.addView(mapNote, matchParent());
     }
 
+    /** The clock face's height as a part of the clock card's (the marks, the drop and the hands follow). */
+    private static final float FACE_HEIGHT = 0.97f;
+
     /** Map density compared with the dashboard's (smaller = smaller indications, more map). */
     private static final float MAP_SCALE = 0.85f;
 
@@ -368,11 +371,11 @@ public final class DashboardActivity extends Activity {
 
         DashViews.AnalogClock face = new DashViews.AnalogClock(this);
         box.addView(face, new FrameLayout.LayoutParams(dp(160), dp(150), Gravity.CENTER));
-        // the face: 88 % of the card's height, the logo's width for that height (at most 40 %
-        // of the card's width)
+        // the face: FACE_HEIGHT of the card's height, the logo's width for that height (at most
+        // half the card's width)
         box.addOnLayoutChangeListener((v, l, t, r, bt, ol, ot, or, ob) -> {
-            int h = Math.round((bt - t) * 0.88f);
-            int w = Math.round(Math.min(h * DashViews.AnalogClock.ASPECT, (r - l) * 0.40f));
+            int h = Math.round((bt - t) * FACE_HEIGHT);
+            int w = Math.round(Math.min(h * DashViews.AnalogClock.ASPECT, (r - l) * 0.50f));
             FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) face.getLayoutParams();
             if (h > 0 && (lp.width != w || lp.height != h)) {
                 lp.width = w;

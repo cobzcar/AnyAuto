@@ -19,6 +19,9 @@ final class WeatherCard extends FrameLayout {
     private final TextView message, temp, condition;
     private final DashViews.WeatherIcon icon;
 
+    /** The temperature's text size as a part of the clock card's height. */
+    private static final float TEMP_SIZE = 0.20f;
+
     WeatherCard(Context c) {
         super(c);
 
@@ -56,7 +59,7 @@ final class WeatherCard extends FrameLayout {
 
     /** Sizes everything from the clock card's height {@code h}, in pixels. */
     void fit(int h) {
-        temp.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, h * 0.25f);
+        temp.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, h * TEMP_SIZE);
         condition.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, h * 0.10f);
         condition.setMaxWidth(Math.round(h * 0.85f)); // a long one ("Partiellement nuageux") goes on 2 lines
         message.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, h * 0.075f);
