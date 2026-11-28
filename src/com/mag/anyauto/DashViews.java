@@ -133,17 +133,19 @@ final class DashViews {
             p.setColor(DROP);
             cv.drawCircle(sx, sy, sr, p);
 
-            // the hands see-through (drawn whole, then laid down at HANDS_ALPHA, so where they
-            // cross is no brighter)
+// Aiguilles sans ombre (avec leur propre transparence gérée par HANDS_ALPHA)
             int layer = cv.saveLayerAlpha(0, 0, getWidth(), getHeight(), HANDS_ALPHA);
+            p.clearShadowLayer();
             p.setStyle(Paint.Style.STROKE);
             p.setStrokeCap(Paint.Cap.ROUND);
-            p.setStrokeWidth(a * 0.06f);
+            p.setStrokeJoin(Paint.Join.ROUND);
+            p.setStrokeWidth(a * 0.075f); // un peu plus épaisses comme sur la version désirée
             p.setColor(0xFFFFFFFF);
-            hand(cv, cx, cy, hr * 30f, 0, a * 0.27f);
-            hand(cv, cx, cy, min * 6f, 0, a * 0.40f);
+            hand(cv, cx, cy, hr * 30f, 0, a * 0.24f);   // aiguille des heures
+            hand(cv, cx, cy, min * 6f, 0, a * 0.34f);   // aiguille des minutes
+            // Petit pivot discret assorti à l'épaisseur des aiguilles (ou supprime cette ligne si tu n'en veux pas)
             p.setStyle(Paint.Style.FILL);
-            cv.drawCircle(cx, cy, a * 0.045f, p);
+            cv.drawCircle(cx, cy, a * 0.032f, p);
             cv.restoreToCount(layer);
 
             postInvalidateDelayed(33); // about 30 images a second, for the drop's glide
