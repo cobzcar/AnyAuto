@@ -2,7 +2,6 @@ package com.mag.anyauto;
 
 import android.content.Context;
 import android.graphics.Color;
-import android.text.TextUtils;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -32,6 +31,7 @@ final class WeatherCard extends FrameLayout {
 
         temp = Ui.text(c, "", 36, true, Color.WHITE);
         temp.setIncludeFontPadding(false);
+        applySoftShadow(temp);
         content.addView(temp, wrap());
 
         icon = new DashViews.WeatherIcon(c);
@@ -44,6 +44,7 @@ final class WeatherCard extends FrameLayout {
         condition = Ui.text(c, "", 15, true, Color.WHITE);
         condition.setGravity(Gravity.CENTER_HORIZONTAL);
         condition.setMaxLines(2);
+        applySoftShadow(condition);
         content.addView(condition, wrap());
         addView(content, new LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT,
                 Gravity.END));
@@ -52,6 +53,7 @@ final class WeatherCard extends FrameLayout {
         message.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
         message.setMaxWidth(dp(120));
         message.setPadding(dp(8), dp(12), dp(18), dp(12));
+        applySoftShadow(message);
         addView(message, new LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT,
                 Gravity.END));
         message("");
@@ -83,6 +85,10 @@ final class WeatherCard extends FrameLayout {
         icon.setKind(d.kind);
         temp.setText(d.temp + "°");
         condition.setText(Weather.describe(d.code));
+    }
+
+    private static void applySoftShadow(TextView tv) {
+        tv.setShadowLayer(4f, 0f, 2f, 0x55000000);
     }
 
     /**
