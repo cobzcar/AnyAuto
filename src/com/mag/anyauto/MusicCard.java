@@ -31,12 +31,11 @@ import java.util.List;
 
 /**
  * The dashboard's music card, drawn by us: the cover fills the card, the title and artist sit at
- * the bottom with a wavy progress line and three glass buttons. It follows the phone's active
+ * the bottom under a wavy progress line (no buttons: the car's media bar has them). It follows the phone's active
  * media session (Poweramp first), so it needs Notification access ({@link MediaListener}). When
  * it has nothing to show it hides itself and the Poweramp widget under it shows instead.
  * <p>
- * The buttons are pictures from res/drawable when they exist: btn_prev, btn_next, and btn_pill
- * (the empty play/pause pill; the symbol is drawn on it). Any missing one is drawn instead.
+ * {@link Btn} (glass buttons from res/drawable btn_prev, btn_next, btn_pill) is not shown for now.
  */
 final class MusicCard extends FrameLayout {
     private static final String POWERAMP = "com.maxmpz.audioplayer";
@@ -45,7 +44,6 @@ final class MusicCard extends FrameLayout {
     private final ImageView cover;
     private final TextView title, artist;
     private final Wave wave;
-    private final Btn prev, play, next;
     private MediaController ctl;
     private MediaSessionManager msm;
     private ComponentName listener;
@@ -103,39 +101,15 @@ final class MusicCard extends FrameLayout {
         artist = Ui.text(c, "", 13, false, 0xCCFFFFFF);
         artist.setSingleLine(true);
         artist.setEllipsize(TextUtils.TruncateAt.END);
-        col.addView(title);
-        col.addView(artist);
-
+        // the wave first, then the title and the artist under it; no buttons (the car's own
+        // media bar at the bottom of the screen already has them)
         wave = new Wave(c);
         col.addView(wave, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(28)));
-
-        LinearLayout buttons = new LinearLayout(c);
-        buttons.setGravity(Gravity.CENTER);
-        prev = new Btn(c, Btn.PREV, "btn_prev");
-        play = new Btn(c, Btn.PLAY, "btn_pill");
-        next = new Btn(c, Btn.NEXT, "btn_next");
-        for (Btn b : new Btn[]{prev, play, next}) {
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(46), b == play ? 1.7f : 1f);
-            lp.setMargins(dp(3), 0, dp(3), 0);
-            buttons.addView(b, lp);
-        }
-        col.addView(buttons, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT));
+        col.addView(title);
+        col.addView(artist);
         addView(col, new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT,
                 Gravity.BOTTOM));
 
-        prev.setOnClickListener(v -> {
-            if (ctl != null) ctl.getTransportControls().skipToPrevious();
-        });
-        next.setOnClickListener(v -> {
-            if (ctl != null) ctl.getTransportControls().skipToNext();
-        });
-        play.setOnClickListener(v -> {
-            if (ctl == null) return;
-            PlaybackState s = ctl.getPlaybackState();
-            if (s != null && s.getState() == PlaybackState.STATE_PLAYING) ctl.getTransportControls().pause();
-            else ctl.getTransportControls().play();
-        });
         wave.onSeek = f -> {
             if (ctl == null || ctl.getMetadata() == null) return;
             long d = ctl.getMetadata().getLong(MediaMetadata.METADATA_KEY_DURATION);
@@ -236,9 +210,7 @@ final class MusicCard extends FrameLayout {
             cover.setImageBitmap(art);
         }
         PlaybackState s = ctl.getPlaybackState();
-        play.playing = s != null && s.getState() == PlaybackState.STATE_PLAYING;
-        play.refresh();
-        wave.playing = play.playing;
+        wave.playing = s != null && s.getState() == PlaybackState.STATE_PLAYING;
         wave.update(position(s), m.getLong(MediaMetadata.METADATA_KEY_DURATION));
     }
 

@@ -27,6 +27,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewOutlineProvider;
 import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
@@ -63,7 +64,6 @@ public final class DashboardActivity extends Activity {
     private TextView timeText, ampmText, dayText, dateText;
     private WeatherCard weatherCard;
     private DashViews.SpeedGauge gauge;
-    private TextView tripText;
     // the distance driven since the car session started (Prefs.resetTrip), counted while the
     // dashboard is on the car screen; saved now and then so it outlives the activity
     private float tripMeters;
@@ -90,7 +90,7 @@ public final class DashboardActivity extends Activity {
                 if (d > 1f && d < 300f) tripMeters += d;
             }
             prevFix = l;
-            tripText.setText(tripLabel());
+            gauge.setTrip(tripMeters / 1000f);
             long now = System.currentTimeMillis();
             if (now - lastTripSave > 10_000L) {
                 lastTripSave = now;
@@ -149,19 +149,17 @@ public final class DashboardActivity extends Activity {
         left.addView(mapBox, cell());
         row.addView(left, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 56f));
 
-        // middle: the clock over the Poweramp widget
+        // right: the clock and the weather in one card, and under it the music and the speed
         musicBox = card(0xFF26222E);
-        LinearLayout mid = column();
-        mid.addView(clockCard(), cell());
-        mid.addView(musicBox, cell());
-        row.addView(mid, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 27.3f));
-
-        // right: the weather over the speed
-        weatherCard = new WeatherCard(this, radius());
+        weatherCard = new WeatherCard(this);
         LinearLayout right = column();
-        right.addView(weatherCard, cell());
-        right.addView(speedCard(), cell());
-        row.addView(right, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 14.7f));
+        right.addView(clockCard(), cell());
+        LinearLayout bottom = new LinearLayout(this);
+        bottom.setOrientation(LinearLayout.HORIZONTAL);
+        bottom.addView(musicBox, cellAcross(27.3f));
+        bottom.addView(speedCard(), cellAcross(14.7f));
+        right.addView(bottom, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        row.addView(right, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 42f));
 
         setContentView(row);
 
@@ -181,7 +179,7 @@ public final class DashboardActivity extends Activity {
         ui.post(clockTick);
         tripMeters = Prefs.tripMeters(this);
         prevFix = null; // nothing was counted while the dashboard was away
-        tripText.setText(tripLabel());
+        gauge.setTrip(tripMeters / 1000f);
         startLocation();
         ui.post(weatherTick);
     }
@@ -246,6 +244,9 @@ public final class DashboardActivity extends Activity {
         mapBox.addView(mapNote, matchParent());
     }
 
+    /** Map density compared with the dashboard's (smaller = smaller indications, more map). */
+    private static final float MAP_SCALE = 0.75f;
+
     /** Gives the map display this surface and starts the map app on it (an app already there just comes to the front). */
     private void startMap(Surface surface, int w, int h) {
         ComponentName app = Dash.mapApp(this);
@@ -253,7 +254,9 @@ public final class DashboardActivity extends Activity {
             note("No navigation app found.\nInstall Google Maps, or choose one:\n⋮ → Dashboard");
             return;
         }
-        int dpi = getResources().getDisplayMetrics().densityDpi;
+        // a lower density than the dashboard's: the map app sees a bigger screen (in dp), so its
+        // banners and buttons take less of the card and more of the map shows. 1 = same as the dashboard.
+        int dpi = Math.round(getResources().getDisplayMetrics().densityDpi * MAP_SCALE);
         io.execute(() -> {
             IDisplayService s = Shell.service();
             if (s == null) {
@@ -339,33 +342,49 @@ public final class DashboardActivity extends Activity {
 
     // ------------------------------------------------------------------ the clock
 
-    /** The violet clock card: the time and the date on the left, the analog face on the right. */
+    /**
+     * The clock and weather card, on the red background picture: the time and the date on
+     * the left, the MG logo clock in the middle, the weather on the right.
+     */
     private FrameLayout clockCard() {
-        GradientDrawable bg = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                new int[]{Dash.CLOCK_FROM, Dash.CLOCK_TO});
+        // the background picture (res/drawable-nodpi/clock_bg.jpg), cropped to fill the card; a
+        // red gradient without it
+        GradientDrawable bg = new GradientDrawable();
+        bg.setGradientType(GradientDrawable.RADIAL_GRADIENT);
+        bg.setColors(new int[]{0xFFC81E24, 0xFF8A1519, 0xFF4A1214});
+        bg.setGradientCenter(0.55f, 1f);
+        bg.setGradientRadius(dp(300));
         bg.setCornerRadius(radius());
         FrameLayout box = new FrameLayout(this);
         box.setBackground(bg);
         box.setClipToOutline(true);
+        int bgId = getResources().getIdentifier("clock_bg", "drawable", getPackageName());
+        if (bgId != 0) {
+            ImageView pic = new ImageView(this);
+            pic.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            pic.setImageResource(bgId);
+            box.addView(pic, matchParent());
+        }
 
         DashViews.AnalogClock face = new DashViews.AnalogClock(this);
-        box.addView(face, new FrameLayout.LayoutParams(dp(120), dp(120), Gravity.END | Gravity.CENTER_VERTICAL));
-        // a big face: nearly the card's width, a little taller than the card, and pushed past its
-        // right edge so the card cuts it, as on Android Auto's own clock
+        box.addView(face, new FrameLayout.LayoutParams(dp(160), dp(150), Gravity.CENTER));
+        // the face: 88 % of the card's height, the logo's width for that height (at most 40 %
+        // of the card's width)
         box.addOnLayoutChangeListener((v, l, t, r, bt, ol, ot, or, ob) -> {
-            int s = Math.round(Math.min((r - l) * 0.95f, (bt - t) * 1.12f));
+            int h = Math.round((bt - t) * 0.88f);
+            int w = Math.round(Math.min(h * DashViews.AnalogClock.ASPECT, (r - l) * 0.40f));
             FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) face.getLayoutParams();
-            if (s > 0 && lp.width != s) {
-                lp.width = s;
-                lp.height = s;
-                lp.rightMargin = -Math.round(s * 0.14f);
+            if (h > 0 && (lp.width != w || lp.height != h)) {
+                lp.width = w;
+                lp.height = h;
                 face.setLayoutParams(lp);
             }
+            bg.setGradientRadius(Math.max(r - l, bt - t) * 0.9f);
         });
 
         LinearLayout time = new LinearLayout(this);
         time.setGravity(Gravity.BOTTOM);
-        timeText = Ui.text(this, "", 40, true, Color.WHITE);
+        timeText = Ui.text(this, "", 36, true, Color.WHITE);
         timeText.setIncludeFontPadding(false);
         ampmText = Ui.text(this, "", 13, false, 0xCCFFFFFF);
         ampmText.setPadding(dp(4), 0, 0, dp(4));
@@ -377,13 +396,16 @@ public final class DashboardActivity extends Activity {
 
         LinearLayout date = new LinearLayout(this);
         date.setOrientation(LinearLayout.VERTICAL);
-        dayText = Ui.text(this, "", 14, true, Color.WHITE);
-        dateText = Ui.text(this, "", 12, false, 0xCCFFFFFF);
+        dayText = Ui.text(this, "", 16, true, Color.WHITE);
+        dateText = Ui.text(this, "", 16, true, Color.WHITE);
         date.addView(dayText);
         date.addView(dateText);
         date.setPadding(dp(18), 0, 0, dp(14));
         box.addView(date, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM | Gravity.START));
+
+        box.addView(weatherCard, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.MATCH_PARENT, Gravity.END));
         updateClockText();
         return box;
     }
@@ -404,26 +426,14 @@ public final class DashboardActivity extends Activity {
 
     // ------------------------------------------------------------------ the speed
 
-    /** The speed ring, and under it the distance driven since the car started. */
+    /** The segmented speed gauge (digital number, "KM/H" and the distance driven since the car started). */
     private FrameLayout speedCard() {
-        FrameLayout box = card(0xFF1B1D22);
-        LinearLayout col = new LinearLayout(this);
-        col.setOrientation(LinearLayout.VERTICAL);
-        col.setPadding(dp(10), dp(10), dp(10), dp(12));
+        FrameLayout box = card(0xFF2A2D33);
         gauge = new DashViews.SpeedGauge(this);
-        col.addView(gauge, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
-        tripText = Ui.text(this, "", 13, false, 0xCCFFFFFF);
-        tripText.setGravity(Gravity.CENTER);
-        tripText.setSingleLine(true);
-        col.addView(tripText, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        box.addView(col, matchParent());
-        tripText.setText(tripLabel());
+        gauge.setPadding(dp(6), dp(6), dp(6), dp(6));
+        box.addView(gauge, matchParent());
+        gauge.setTrip(tripMeters / 1000f);
         return box;
-    }
-
-    private String tripLabel() {
-        return String.format(Locale.getDefault(), "%.1f km", tripMeters / 1000f);
     }
 
     private void startLocation() {
@@ -514,6 +524,13 @@ public final class DashboardActivity extends Activity {
     private LinearLayout.LayoutParams cell() {
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f);
+        lp.setMargins(dp(5), dp(5), dp(5), dp(5));
+        return lp;
+    }
+
+    /** A cell in a row: its share of the width, the whole height. */
+    private LinearLayout.LayoutParams cellAcross(float weight) {
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, weight);
         lp.setMargins(dp(5), dp(5), dp(5), dp(5));
         return lp;
     }
