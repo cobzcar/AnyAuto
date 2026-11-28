@@ -385,6 +385,7 @@ public final class DashboardActivity extends Activity {
         LinearLayout time = new LinearLayout(this);
         time.setGravity(Gravity.BOTTOM);
         timeText = Ui.text(this, "", 36, true, Color.WHITE);
+        useFont(timeText, "clock_time");
         timeText.setIncludeFontPadding(false);
         ampmText = Ui.text(this, "", 13, false, 0xCCFFFFFF);
         ampmText.setPadding(dp(4), 0, 0, dp(4));
@@ -398,6 +399,8 @@ public final class DashboardActivity extends Activity {
         date.setOrientation(LinearLayout.VERTICAL);
         dayText = Ui.text(this, "", 16, true, Color.WHITE);
         dateText = Ui.text(this, "", 16, true, Color.WHITE);
+        useFont(dayText, "clock_date");
+        useFont(dateText, "clock_date");
         date.addView(dayText);
         date.addView(dateText);
         date.setPadding(dp(18), 0, 0, dp(14));
@@ -408,6 +411,18 @@ public final class DashboardActivity extends Activity {
                 ViewGroup.LayoutParams.MATCH_PARENT, Gravity.END));
         updateClockText();
         return box;
+    }
+
+    /**
+     * Puts the font res/font/NAME.ttf (or .otf) on the text when the file is there: clock_time for
+     * the time, clock_date for the day and date. Without it the text keeps the system font.
+     */
+    private void useFont(TextView v, String name) {
+        try {
+            int id = getResources().getIdentifier(name, "font", getPackageName());
+            if (id != 0) v.setTypeface(getResources().getFont(id));
+        } catch (RuntimeException ignored) {
+        }
     }
 
     private void updateClockText() {
