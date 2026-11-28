@@ -6,8 +6,15 @@ import android.appwidget.AppWidgetHostView;
 import android.appwidget.AppWidgetManager;
 import android.appwidget.AppWidgetProviderInfo;
 import android.content.ComponentName;
+import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Outline;
+import android.graphics.Paint;
+import android.graphics.Path;
+import android.graphics.PorterDuff;
+import android.graphics.PorterDuffXfermode;
+import android.graphics.Typeface;
+import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.location.Location;
 import android.location.LocationListener;
@@ -32,6 +39,7 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import java.text.SimpleDateFormat;
+import java.util.Calendar;
 import java.util.Date;
 import java.util.Locale;
 import java.util.concurrent.ExecutorService;
@@ -42,14 +50,6 @@ import java.util.concurrent.Executors;
  * the clock over the Poweramp widget in the middle, the weather over the speed on the right. It
  * is an ordinary activity: DisplayService starts it on the virtual display, the display draws it
  * into the car, and the car's taps reach it as touches.
- * <p>
- * The map is not a picture of an app: the service makes a second virtual display ("map display",
- * {@link IDisplayService#showMap}) that draws into the {@link SurfaceView} of the left card, and
- * the map app runs on it. The system composes that surface into this window, so the car sees it
- * with no further work; touches on the surface are passed on to the map display, which makes the
- * map pan and zoom. The speed comes from the phone's GPS, the weather from Open-Meteo for the
- * phone's position. Everything is chosen on the phone, in {@link DashboardSetupActivity}.
- * Exported because the shell user starts it (a non-exported activity would be refused).
  */
 public final class DashboardActivity extends Activity {
     private static final int TEXT2 = Color.rgb(170, 176, 188);
@@ -64,15 +64,11 @@ public final class DashboardActivity extends Activity {
     private TextView timeText, ampmText, dayText, dateText;
     private WeatherCard weatherCard;
     private DashViews.SpeedGauge gauge;
-    // the distance driven since the car session started (Prefs.resetTrip), counted while the
-    // dashboard is on the car screen; saved now and then so it outlives the activity
     private float tripMeters;
     private Location prevFix;
     private long lastTripSave;
 
     private final Handler ui = new Handler(Looper.getMainLooper());
-    // calls to the display service: slow and blocking, so off the main thread, in order; touches
-    // have a queue of their own so a slow launch never holds a finger back
     private final ExecutorService io = Executors.newSingleThreadExecutor();
     private final ExecutorService touchIo = Executors.newSingleThreadExecutor();
     private final ExecutorService weatherIo = Executors.newSingleThreadExecutor();
@@ -84,7 +80,6 @@ public final class DashboardActivity extends Activity {
         public void onLocationChanged(Location l) {
             float kmh = l.hasSpeed() ? l.getSpeed() * 3.6f : 0f;
             gauge.setSpeed(kmh < 1f ? 0f : kmh);
-            // the distance: only fixes that are precise and moving, and no jump from a lost signal
             if (prevFix != null && l.hasAccuracy() && l.getAccuracy() <= 40f && kmh >= 3f) {
                 float d = prevFix.distanceTo(l);
                 if (d > 1f && d < 300f) tripMeters += d;
@@ -96,7 +91,6 @@ public final class DashboardActivity extends Activity {
                 lastTripSave = now;
                 if (!preview) Prefs.setTripMeters(DashboardActivity.this, tripMeters);
             }
-            // the first fix, when there was no position for the weather yet
             if (!weatherShown) loadWeather();
         }
 
@@ -119,7 +113,6 @@ public final class DashboardActivity extends Activity {
         @Override
         public void run() {
             updateClockText();
-            // the next minute, so the time never lags
             ui.postDelayed(this, 60_000L - System.currentTimeMillis() % 60_000L + 50L);
         }
     };
@@ -136,7 +129,6 @@ public final class DashboardActivity extends Activity {
     protected void onCreate(Bundle b) {
         super.onCreate(b);
         preview = getIntent().getBooleanExtra(EXTRA_PREVIEW, false);
-        // the preview on the phone: landscape, like the car screen
         if (preview) setRequestedOrientation(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
         host = new AppWidgetHost(this, Widgets.HOST_ID);
 
@@ -145,14 +137,12 @@ public final class DashboardActivity extends Activity {
         row.setBackgroundColor(Color.BLACK);
         row.setPadding(dp(10), dp(10), dp(10), dp(10));
 
-        // left: the live map, the whole column
         mapBox = card(0xFF111418);
         buildMap();
         LinearLayout left = column();
         left.addView(mapBox, cell());
         row.addView(left, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 56f));
 
-        // right: the clock and the weather in one card, and under it the music and the speed
         musicBox = card(0xFF26222E);
         weatherCard = new WeatherCard(this);
         LinearLayout right = column();
@@ -166,22 +156,20 @@ public final class DashboardActivity extends Activity {
 
         setContentView(row);
 
-        // the widget gets the room it has here, so it picks the layout that fits
         musicBox.addOnLayoutChangeListener((v, l, t, r, bt, ol, ot, or, ob) -> size(musicBox, musicView));
     }
 
     @Override
     protected void onStart() {
         super.onStart();
-        host.startListening(); // without it the widget never updates
-        musicView = placeWidget(musicBox); // also when coming back: what was changed on the phone shows
-        // our own card on top of the widget: it shows only while a player has something to show
+        host.startListening();
+        musicView = placeWidget(musicBox);
         if (musicCard == null) musicCard = new MusicCard(this);
         musicBox.addView(musicCard, matchParent());
         musicCard.start();
         ui.post(clockTick);
         tripMeters = Prefs.tripMeters(this);
-        prevFix = null; // nothing was counted while the dashboard was away
+        prevFix = null;
         gauge.setTrip(tripMeters / 1000f);
         startLocation();
         ui.post(weatherTick);
@@ -209,7 +197,7 @@ public final class DashboardActivity extends Activity {
     // ------------------------------------------------------------------ the live map
 
     private void buildMap() {
-        if (preview) { // no live map in the preview: it runs on the car's display only
+        if (preview) {
             TextView t = Ui.text(this, "Carte (en voiture)", 16, true, 0x99FFFFFF);
             t.setGravity(Gravity.CENTER);
             mapBox.addView(t, matchParent());
@@ -238,14 +226,12 @@ public final class DashboardActivity extends Activity {
                 stopMap();
             }
         });
-        // the map display has the size of this surface, so a touch here is a touch there
         map.setOnTouchListener((v, e) -> {
             forwardTouch(e);
             return true;
         });
         mapBox.addView(map, matchParent());
 
-        // above the surface (a view under it would be cut out), shown only when the map can't be
         mapNote = Ui.text(this, "", 14, false, TEXT2);
         mapNote.setGravity(Gravity.CENTER);
         mapNote.setPadding(dp(16), dp(16), dp(16), dp(16));
@@ -253,25 +239,17 @@ public final class DashboardActivity extends Activity {
         mapBox.addView(mapNote, matchParent());
     }
 
-    /** Set by the dashboard settings' preview button: shown on the phone, without the live map. */
     static final String EXTRA_PREVIEW = "preview";
     private boolean preview;
-
-    /** The clock face's height as a part of the clock card's (the marks, the drop and the hands follow). */
     private static final float FACE_HEIGHT = 0.97f;
-
-    /** Map density compared with the dashboard's (smaller = smaller indications, more map). */
     private static final float MAP_SCALE = 0.85f;
 
-    /** Gives the map display this surface and starts the map app on it (an app already there just comes to the front). */
     private void startMap(Surface surface, int w, int h) {
         ComponentName app = Dash.mapApp(this);
         if (app == null) {
             note("No navigation app found.\nInstall Google Maps, or choose one:\n⋮ → Dashboard");
             return;
         }
-        // a lower density than the dashboard's: the map app sees a bigger screen (in dp), so its
-        // banners and buttons take less of the card and more of the map shows. 1 = same as the dashboard.
         int dpi = Math.round(getResources().getDisplayMetrics().densityDpi * MAP_SCALE);
         io.execute(() -> {
             IDisplayService s = Shell.service();
@@ -292,7 +270,6 @@ public final class DashboardActivity extends Activity {
         });
     }
 
-    /** The dashboard leaves the screen: the map stops drawing, the app on it keeps running (a route keeps guiding). */
     private void stopMap() {
         io.execute(() -> {
             IDisplayService s = Shell.service();
@@ -300,7 +277,6 @@ public final class DashboardActivity extends Activity {
             try {
                 s.showMap(null, 0, 0, 0);
             } catch (RemoteException ignore) {
-                // the service is gone: nothing is drawing any more
             }
         });
     }
@@ -313,14 +289,12 @@ public final class DashboardActivity extends Activity {
                 IDisplayService s = Shell.service();
                 if (s != null) s.touchMap(copy);
             } catch (RemoteException ignore) {
-                // the service is gone: the touch is lost
             } finally {
                 copy.recycle();
             }
         });
     }
 
-    /** A message over the map (null hides it). */
     private void note(String text) {
         runOnUiThread(() -> {
             mapNote.setText(text);
@@ -358,13 +332,7 @@ public final class DashboardActivity extends Activity {
 
     // ------------------------------------------------------------------ the clock
 
-    /**
-     * The clock and weather card, on the red background picture: the time and the date on
-     * the left, the MG logo clock in the middle, the weather on the right.
-     */
     private FrameLayout clockCard() {
-        // the background picture (res/drawable-nodpi/clock_bg.jpg), cropped to fill the card; a
-        // red gradient without it
         GradientDrawable bg = new GradientDrawable();
         bg.setGradientType(GradientDrawable.RADIAL_GRADIENT);
         bg.setColors(new int[]{0xFFC81E24, 0xFF8A1519, 0xFF4A1214});
@@ -382,13 +350,11 @@ public final class DashboardActivity extends Activity {
             box.addView(pic, matchParent());
         }
 
-        DashViews.AnalogClock face = new DashViews.AnalogClock(this);
+        CustomHandsClock face = new CustomHandsClock(this);
         box.addView(face, new FrameLayout.LayoutParams(dp(160), dp(150), Gravity.CENTER));
-        // the face: FACE_HEIGHT of the card's height, the logo's width for that height (at most
-        // half the card's width)
         box.addOnLayoutChangeListener((v, l, t, r, bt, ol, ot, or, ob) -> {
             int h = Math.round((bt - t) * FACE_HEIGHT);
-            int w = Math.round(Math.min(h * DashViews.AnalogClock.ASPECT, (r - l) * 0.50f));
+            int w = Math.round(Math.min(h * CustomHandsClock.ASPECT, (r - l) * 0.50f));
             FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) face.getLayoutParams();
             if (h > 0 && (lp.width != w || lp.height != h)) {
                 lp.width = w;
@@ -402,12 +368,14 @@ public final class DashboardActivity extends Activity {
         time.setGravity(Gravity.BOTTOM);
         timeText = Ui.text(this, "", 36, true, Color.WHITE);
         useFont(timeText, "clock_time");
-        timeText.setTypeface(timeText.getTypeface(), android.graphics.Typeface.BOLD);
+        timeText.setTypeface(timeText.getTypeface(), Typeface.BOLD);
         timeText.setIncludeFontPadding(false);
         applySoftShadow(timeText);
+
         ampmText = Ui.text(this, "", 13, false, 0xCCFFFFFF);
         ampmText.setPadding(dp(4), 0, 0, dp(4));
         applySoftShadow(ampmText);
+
         time.addView(timeText);
         time.addView(ampmText);
         box.addView(time, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
@@ -420,10 +388,12 @@ public final class DashboardActivity extends Activity {
         dateText = Ui.text(this, "", 16, true, Color.WHITE);
         useFont(dayText, "clock_date");
         useFont(dateText, "clock_date");
-        applySoftShadow(dayText);
-        applySoftShadow(dateText);
         dayText.setIncludeFontPadding(false);
         dateText.setIncludeFontPadding(false);
+        dateText.setMaxLines(1);
+        applySoftShadow(dayText);
+        applySoftShadow(dateText);
+
         LinearLayout.LayoutParams dayLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         dayLp.topMargin = dp(2);
@@ -436,8 +406,6 @@ public final class DashboardActivity extends Activity {
         box.addView(weatherCard, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
                 ViewGroup.LayoutParams.MATCH_PARENT, Gravity.END));
 
-        // text sizes follow the card's height (not the screen's density), so the card keeps the
-        // same look on any car screen: time and temperature 25 % of the height, date 10.5 %
         box.addOnLayoutChangeListener((v, l, t, r, bt, ol, ot, or, ob) -> {
             int h = bt - t;
             if (h <= 0 || h == (ob - ot)) return;
@@ -456,10 +424,6 @@ public final class DashboardActivity extends Activity {
         return box;
     }
 
-    /**
-     * Puts the font res/font/NAME.ttf (or .otf) on the text when the file is there: clock_time for
-     * the time, clock_date for the day and date. Without it the text keeps the system font.
-     */
     private static void px(TextView v, float size) {
         v.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, size);
     }
@@ -471,9 +435,11 @@ public final class DashboardActivity extends Activity {
         } catch (RuntimeException ignored) {
         }
     }
+
     private static void applySoftShadow(TextView tv) {
-    tv.setShadowLayer(4f, 0f, 2f, 0x55000000);
-}
+        tv.setShadowLayer(6f, 0f, 3f, 0xAA000000);
+    }
+
     private void updateClockText() {
         Date now = new Date();
         boolean h24 = DateFormat.is24HourFormat(this);
@@ -488,9 +454,213 @@ public final class DashboardActivity extends Activity {
         return s.isEmpty() ? s : Character.toUpperCase(s.charAt(0)) + s.substring(1);
     }
 
+    /**
+     * Cadran avec effet gooey des secondes intact et aiguilles tracées par code :
+     * aiguille des minutes plus fine avec un cercle évidé/transparent à son extrémité
+     * qui laisse voir le fond et chevauche l'aiguille des heures.
+     */
+    private static final class CustomHandsClock extends View {
+        static final float ASPECT = 659f / 638f;
+        private static final float[] TRACK = {
+                0.6821f, 0.0564f, 0.7303f, 0.0984f, 0.8965f, 0.2674f, 0.9439f, 0.3166f, 0.9549f, 0.5000f,
+                0.9439f, 0.6818f, 0.8986f, 0.7359f, 0.7310f, 0.9056f, 0.6813f, 0.9428f, 0.4980f, 0.9539f,
+                0.3156f, 0.9420f, 0.2659f, 0.9030f, 0.0980f, 0.7339f, 0.0561f, 0.6850f, 0.0432f, 0.5000f,
+                0.0546f, 0.3182f, 0.0988f, 0.2655f, 0.2671f, 0.0972f, 0.3164f, 0.0564f, 0.4980f, 0.0458f};
+        private static final float[] MARKS = {
+                0.4980f, 0.0458f, 0.7303f, 0.0984f, 0.8965f, 0.2674f, 0.9549f, 0.5000f, 0.8986f, 0.7359f,
+                0.7310f, 0.9056f, 0.4980f, 0.9539f, 0.2659f, 0.9030f, 0.0980f, 0.7339f, 0.0432f, 0.5000f,
+                0.0988f, 0.2655f, 0.2671f, 0.0972f};
+        private static final float BIG = 0.032f, SMALL = 0.018f, DROP_R = 0.034f;
+        private static final int MARK = 0x66FFFFFF, DROP = 0xFF4DA3FF;
+        private static final int HANDS_ALPHA = 150;
+        private static final int N = TRACK.length / 2;
+
+        private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint clearPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Path oct = new Path();
+        private final Path goo = new Path();
+        private final float[] vx = new float[N], vy = new float[N];
+        private final float[] mx = new float[12], my = new float[12];
+        private final float[] pt = new float[2];
+        private final Drawable logo;
+        private float lw;
+
+        CustomHandsClock(Context c) {
+            super(c);
+            int id = c.getResources().getIdentifier("clock_face", "drawable", c.getPackageName());
+            logo = id != 0 ? c.getDrawable(id) : null;
+            clearPaint.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.CLEAR));
+        }
+
+        @Override
+        protected void onSizeChanged(int w, int h, int ow, int oh) {
+            float lh = Math.min(h, w / ASPECT);
+            lw = lh * ASPECT;
+            float left = (w - lw) / 2f, top = (h - lh) / 2f, cx = w / 2f, cy = h / 2f;
+            oct.reset();
+            for (int i = 0; i < N; i++) {
+                float x = left + TRACK[2 * i] * lw, y = top + TRACK[2 * i + 1] * lh;
+                vx[i] = x - cx;
+                vy[i] = y - cy;
+                if (i == 0) oct.moveTo(x, y);
+                else oct.lineTo(x, y);
+            }
+            oct.close();
+            for (int i = 0; i < 12; i++) {
+                mx[i] = left + MARKS[2 * i] * lw;
+                my[i] = top + MARKS[2 * i + 1] * lh;
+            }
+            if (logo != null) {
+                logo.setBounds(Math.round(left), Math.round(top), Math.round(left + lw), Math.round(top + lh));
+            }
+        }
+
+        private void onTrack(double deg) {
+            double r = Math.toRadians(deg);
+            float dx = (float) Math.sin(r), dy = (float) -Math.cos(r);
+            float best = Float.MAX_VALUE;
+            for (int i = 0; i < N; i++) {
+                float px = vx[i], py = vy[i], ex = vx[(i + 1) % N] - px, ey = vy[(i + 1) % N] - py;
+                float den = dx * ey - dy * ex;
+                if (Math.abs(den) < 1e-6f) continue;
+                float t = (px * ey - py * ex) / den, u = (px * dy - py * dx) / den;
+                if (t > 0 && u >= -1e-4f && u <= 1.0001f && t < best) best = t;
+            }
+            if (best == Float.MAX_VALUE) best = 0;
+            pt[0] = dx * best;
+            pt[1] = dy * best;
+        }
+
+        @Override
+        protected void onDraw(Canvas cv) {
+            float cx = getWidth() / 2f, cy = getHeight() / 2f, a = lw;
+            if (a <= 0) return;
+
+            p.setStyle(Paint.Style.FILL);
+            p.setShadowLayer(6f, 0f, 3f, 0xAA000000);
+            if (logo != null) {
+                logo.draw(cv);
+            } else {
+                p.setColor(0x26FFFFFF);
+                cv.drawPath(oct, p);
+            }
+
+            Calendar t = Calendar.getInstance();
+            float sec = t.get(Calendar.SECOND) + t.get(Calendar.MILLISECOND) / 1000f;
+            float min = t.get(Calendar.MINUTE) + sec / 60f;
+            float hr = t.get(Calendar.HOUR) + min / 60f;
+
+            float sr = a * DROP_R;
+            onTrack(sec * 6);
+            float sx = cx + pt[0], sy = cy + pt[1];
+            for (int i = 0; i < 12; i++) {
+                float x = mx[i], y = my[i], dr = a * (i % 3 == 0 ? BIG : SMALL);
+                float near = 0f;
+                if (bridge(sx, sy, sr, x, y, dr)) {
+                    p.clearShadowLayer();
+                    p.setColor(DROP);
+                    cv.drawPath(goo, p);
+                    float d = (float) Math.hypot(x - sx, y - sy);
+                    near = Math.max(0f, Math.min(1f, 1f - (d - sr) / (dr * 4f)));
+                }
+                p.setShadowLayer(6f, 0f, 3f, 0xAA000000);
+                p.setColor(mix(MARK, DROP, near));
+                cv.drawCircle(x, y, dr, p);
+            }
+            p.clearShadowLayer();
+            p.setColor(DROP);
+            cv.drawCircle(sx, sy, sr, p);
+
+            // Aiguilles : heure plus épaisse, minute plus fine avec cercle évidé/transparent à l'extrémité
+            int layer = cv.saveLayerAlpha(0, 0, getWidth(), getHeight(), HANDS_ALPHA);
+            p.clearShadowLayer();
+            p.setStyle(Paint.Style.STROKE);
+            p.setStrokeCap(Paint.Cap.ROUND);
+            p.setStrokeJoin(Paint.Join.ROUND);
+            p.setColor(0xFFFFFFFF);
+
+            // Aiguille des heures
+            p.setStrokeWidth(a * 0.055f);
+            hand(cv, cx, cy, hr * 30f, 0, a * 0.25f);
+
+            // Aiguille des minutes plus fine + rond transparent à l'extrémité (chevauchant l'aiguille des heures)
+            float minAngle = min * 6f;
+            float minLen = a * 0.36f;
+            float ringRadius = a * 0.042f;
+            float ringStroke = a * 0.020f;
+            double mRad = Math.toRadians(minAngle);
+            float ms = (float) Math.sin(mRad), mc = (float) Math.cos(mRad);
+            float endX = cx + ms * minLen;
+            float endY = cy - mc * minLen;
+
+            p.setStrokeWidth(a * 0.032f);
+            hand(cv, cx, cy, minAngle, 0, Math.max(0f, minLen - ringRadius * 0.7f));
+
+            // Anneau à l'extrémité avec centre évidé (CLEAR) pour laisser voir le fond bordeaux
+            p.setStyle(Paint.Style.STROKE);
+            p.setStrokeWidth(ringStroke);
+            cv.drawCircle(endX, endY, ringRadius, p);
+            clearPaint.setStyle(Paint.Style.FILL);
+            cv.drawCircle(endX, endY, Math.max(1f, ringRadius - ringStroke * 0.5f), clearPaint);
+
+            cv.restoreToCount(layer);
+
+            postInvalidateDelayed(33);
+        }
+
+        private boolean bridge(float x1, float y1, float r1, float x2, float y2, float r2) {
+            float dx = x2 - x1, dy = y2 - y1, d = (float) Math.hypot(dx, dy);
+            if (d > r1 + r2 * 4f || d <= Math.abs(r1 - r2)) return false;
+            double u1 = 0, u2 = 0;
+            if (d < r1 + r2) {
+                u1 = Math.acos(clamp((r1 * r1 + d * d - r2 * r2) / (2 * r1 * d)));
+                u2 = Math.acos(clamp((r2 * r2 + d * d - r1 * r1) / (2 * r2 * d)));
+            }
+            double v = 0.5, ab = Math.atan2(dy, dx), spread = Math.acos(clamp((r1 - r2) / d));
+            double a1 = ab + u1 + (spread - u1) * v, a2 = ab - u1 - (spread - u1) * v;
+            double a3 = ab + Math.PI - u2 - (Math.PI - u2 - spread) * v;
+            double a4 = ab - Math.PI + u2 + (Math.PI - u2 - spread) * v;
+            float p1x = x1 + r1 * (float) Math.cos(a1), p1y = y1 + r1 * (float) Math.sin(a1);
+            float p2x = x1 + r1 * (float) Math.cos(a2), p2y = y1 + r1 * (float) Math.sin(a2);
+            float p3x = x2 + r2 * (float) Math.cos(a3), p3y = y2 + r2 * (float) Math.sin(a3);
+            float p4x = x2 + r2 * (float) Math.cos(a4), p4y = y2 + r2 * (float) Math.sin(a4);
+            float total = r1 + r2;
+            float k = (float) Math.min(v * 2.4, Math.hypot(p1x - p3x, p1y - p3y) / total) * Math.min(1f, d * 2 / total);
+            float h1 = r1 * k, h2 = r2 * k;
+            double q = Math.PI / 2;
+            goo.reset();
+            goo.moveTo(p1x, p1y);
+            goo.cubicTo(p1x + h1 * (float) Math.cos(a1 - q), p1y + h1 * (float) Math.sin(a1 - q),
+                    p3x + h2 * (float) Math.cos(a3 + q), p3y + h2 * (float) Math.sin(a3 + q), p3x, p3y);
+            goo.lineTo(p4x, p4y);
+            goo.cubicTo(p4x + h2 * (float) Math.cos(a4 - q), p4y + h2 * (float) Math.sin(a4 - q),
+                    p2x + h1 * (float) Math.cos(a2 + q), p2y + h1 * (float) Math.sin(a2 + q), p2x, p2y);
+            goo.close();
+            return true;
+        }
+
+        private static double clamp(double x) {
+            return Math.max(-1, Math.min(1, x));
+        }
+
+        private static int mix(int a, int b, float f) {
+            int r = 0;
+            for (int sh = 0; sh <= 24; sh += 8) {
+                int ca = (a >>> sh) & 0xFF, cb = (b >>> sh) & 0xFF;
+                r |= (Math.round(ca + (cb - ca) * f) & 0xFF) << sh;
+            }
+            return r;
+        }
+
+        private void hand(Canvas cv, float cx, float cy, float deg, float from, float to) {
+            double a = Math.toRadians(deg);
+            float s = (float) Math.sin(a), c = (float) Math.cos(a);
+            cv.drawLine(cx + s * from, cy - c * from, cx + s * to, cy - c * to, p);
+        }
+    }
+
     // ------------------------------------------------------------------ the speed
 
-    /** The segmented speed gauge (digital number, "KM/H" and the distance driven since the car started). */
     private FrameLayout speedCard() {
         FrameLayout box = card(0xFF2A2D33);
         gauge = new DashViews.SpeedGauge(this);
@@ -502,7 +672,7 @@ public final class DashboardActivity extends Activity {
 
     private void startLocation() {
         gauge.setSpeed(-1f);
-        if (!Dash.preciseAllowed(this)) return; // the card shows "--"; the phone's setup asks for it
+        if (!Dash.preciseAllowed(this)) return;
         LocationManager lm = (LocationManager) getSystemService(LOCATION_SERVICE);
         if (lm == null) return;
         try {
@@ -523,7 +693,6 @@ public final class DashboardActivity extends Activity {
 
     // ------------------------------------------------------------------ the weather
 
-    /** Shows the last answer at once, and fetches a new one when it is old and a position is known. */
     private void loadWeather() {
         Weather.Data cached = Weather.cached(this);
         if (cached != null) {
@@ -571,7 +740,6 @@ public final class DashboardActivity extends Activity {
         return dp(26);
     }
 
-    /** A rounded card that clips what it holds (a widget's corners included). */
     private FrameLayout card(int color) {
         FrameLayout f = new FrameLayout(this);
         f.setBackground(Ui.round(color, radius()));
@@ -592,7 +760,6 @@ public final class DashboardActivity extends Activity {
         return lp;
     }
 
-    /** A cell in a row: its share of the width, the whole height. */
     private LinearLayout.LayoutParams cellAcross(float weight) {
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, weight);
         lp.setMargins(dp(5), dp(5), dp(5), dp(5));
