@@ -214,6 +214,8 @@ final class DashViews {
         private static final int GLOW = (Dash.ACCENT & 0x00FFFFFF) | 0x99000000;
         private final Typeface digital;
         private android.graphics.BlurMaskFilter glow;
+        private final android.graphics.drawable.Drawable km; // res/drawable-nodpi/unit_km.png, or null
+        private final android.graphics.Rect bounds = new android.graphics.Rect();
         private float kmh = -1;  // below 0: no speed known
         private float tripKm = -1;
 
@@ -226,6 +228,8 @@ final class DashViews {
             } catch (RuntimeException ignored) {
             }
             digital = tf != null ? tf : Typeface.create(Typeface.MONOSPACE, Typeface.BOLD);
+            int kmId = c.getResources().getIdentifier("unit_km", "drawable", c.getPackageName());
+            km = kmId != 0 ? c.getDrawable(kmId) : null;
         }
 
         @Override
@@ -297,18 +301,30 @@ final class DashViews {
                 p.setTypeface(digital);
                 p.setTextSize(s * 0.11f);
                 float tw = p.measureText(t);
-                p.setTypeface(Typeface.DEFAULT_BOLD);
-                p.setTextSize(s * 0.085f);
-                float uw = p.measureText(" km");
-                float x0 = cx - (tw + uw) / 2f, y = cy + s * 0.40f;
+                p.getTextBounds("8", 0, 1, bounds);
+                float digitH = bounds.height(), y = cy + s * 0.40f, uw;
+                if (km != null) { // the "km" picture, as tall as the digits
+                    uw = digitH * km.getIntrinsicWidth() / (float) km.getIntrinsicHeight();
+                } else {
+                    p.setTypeface(Typeface.DEFAULT_BOLD);
+                    p.setTextSize(s * 0.085f);
+                    uw = p.measureText("km");
+                }
+                float space = s * 0.03f, x0 = cx - (tw + space + uw) / 2f;
                 p.setTextAlign(Paint.Align.LEFT);
                 p.setColor(0xF2FFFFFF);
                 p.setTypeface(digital);
                 p.setTextSize(s * 0.11f);
                 cv.drawText(t, x0, y, p);
-                p.setTypeface(Typeface.DEFAULT_BOLD);
-                p.setTextSize(s * 0.085f);
-                cv.drawText(" km", x0 + tw, y, p);
+                float ux = x0 + tw + space;
+                if (km != null) {
+                    km.setBounds(Math.round(ux), Math.round(y - digitH), Math.round(ux + uw), Math.round(y));
+                    km.draw(cv);
+                } else {
+                    p.setTypeface(Typeface.DEFAULT_BOLD);
+                    p.setTextSize(s * 0.085f);
+                    cv.drawText("km", ux, y, p);
+                }
             }
         }
 
