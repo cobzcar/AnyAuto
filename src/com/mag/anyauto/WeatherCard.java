@@ -1,9 +1,7 @@
 package com.mag.anyauto;
 
 import android.content.Context;
-import android.graphics.Canvas;
 import android.graphics.Color;
-import android.graphics.Paint;
 import android.text.SpannableString;
 import android.text.Spanned;
 import android.text.TextPaint;
@@ -32,11 +30,10 @@ final class WeatherCard extends FrameLayout {
         content.setPadding(dp(8), dp(8), dp(14), dp(12));
 
         temp = Ui.text(c, "", 36, true, Color.WHITE);
-        temp.setIncludeFontPadding(false);
+        temp.setIncludeFontPadding(true);
         applySoftShadow(temp);
         content.addView(temp, wrap());
 
-        // Espaceur supérieur pour centrer verticalement l'icône météo
         content.addView(new View(c), new LinearLayout.LayoutParams(1, 0, 1f));
 
         icon = new DashViews.WeatherIcon(c);
@@ -44,7 +41,6 @@ final class WeatherCard extends FrameLayout {
         ilp.gravity = Gravity.CENTER_HORIZONTAL;
         content.addView(icon, ilp);
 
-        // Espaceur inférieur pour garder l'icône centrée et Nuageux bien dans le cadre
         content.addView(new View(c), new LinearLayout.LayoutParams(1, 0, 1f));
 
         condition = Ui.text(c, "", 14, true, Color.WHITE);
@@ -95,42 +91,19 @@ final class WeatherCard extends FrameLayout {
         int idx = raw.indexOf('°');
         if (idx <= 0) return raw;
         SpannableString sb = new SpannableString(raw);
-        sb.setSpan(new LowerDegreeSpan(), idx, raw.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-        return sb;
-    }
-
-private static CharSequence formatTempWithLowerDegree(String raw) {
-        int idx = raw.indexOf('°');
-        if (idx <= 0) return raw;
-        SpannableString sb = new SpannableString(raw);
-        // Taille réduite pour le °
         sb.setSpan(new RelativeSizeSpan(0.62f), idx, raw.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-        // Légère élévation / positionnement vers le haut du chiffre (sans le coller tout en haut)
         sb.setSpan(new SuperscriptSpan() {
             @Override
-            public void updateDrawState(android.text.TextPaint tp) {
+            public void updateDrawState(TextPaint tp) {
                 tp.baselineShift += Math.round(tp.ascent() * -0.22f);
             }
 
             @Override
-            public void updateMeasureState(android.text.TextPaint tp) {
+            public void updateMeasureState(TextPaint tp) {
                 tp.baselineShift += Math.round(tp.ascent() * -0.22f);
             }
         }, idx, raw.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         return sb;
-    }
-
-        @Override
-        public void draw(Canvas canvas, CharSequence text, int start, int end,
-                         float x, int top, int y, int bottom, Paint paint) {
-            Paint degPaint = new Paint(paint);
-            degPaint.setTextSize(paint.getTextSize() * 0.62f);
-            Paint.FontMetrics mainFm = paint.getFontMetrics();
-            Paint.FontMetrics degFm = degPaint.getFontMetrics();
-            float targetTop = mainFm.top + (mainFm.descent - mainFm.ascent) * 0.12f;
-            float degBaseline = targetTop - degFm.ascent;
-            canvas.drawText(text, start, end, x, degBaseline, degPaint);
-        }
     }
 
     private static void applySoftShadow(TextView tv) {
