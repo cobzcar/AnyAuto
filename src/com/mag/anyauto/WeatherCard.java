@@ -6,7 +6,9 @@ import android.graphics.Color;
 import android.graphics.Paint;
 import android.text.SpannableString;
 import android.text.Spanned;
-import android.text.style.ReplacementSpan;
+import android.text.TextPaint;
+import android.text.style.RelativeSizeSpan;
+import android.text.style.SuperscriptSpan;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -97,13 +99,26 @@ final class WeatherCard extends FrameLayout {
         return sb;
     }
 
-    private static final class LowerDegreeSpan extends ReplacementSpan {
-        @Override
-        public int getSize(Paint paint, CharSequence text, int start, int end, Paint.FontMetricsInt fm) {
-            Paint degPaint = new Paint(paint);
-            degPaint.setTextSize(paint.getTextSize() * 0.62f);
-            return Math.round(degPaint.measureText(text, start, end));
-        }
+private static CharSequence formatTempWithLowerDegree(String raw) {
+        int idx = raw.indexOf('°');
+        if (idx <= 0) return raw;
+        SpannableString sb = new SpannableString(raw);
+        // Taille réduite pour le °
+        sb.setSpan(new RelativeSizeSpan(0.62f), idx, raw.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        // Légère élévation / positionnement vers le haut du chiffre (sans le coller tout en haut)
+        sb.setSpan(new SuperscriptSpan() {
+            @Override
+            public void updateDrawState(android.text.TextPaint tp) {
+                tp.baselineShift += Math.round(tp.ascent() * -0.22f);
+            }
+
+            @Override
+            public void updateMeasureState(android.text.TextPaint tp) {
+                tp.baselineShift += Math.round(tp.ascent() * -0.22f);
+            }
+        }, idx, raw.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        return sb;
+    }
 
         @Override
         public void draw(Canvas canvas, CharSequence text, int start, int end,
