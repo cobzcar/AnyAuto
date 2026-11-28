@@ -403,8 +403,10 @@ public final class DashboardActivity extends Activity {
         timeText = Ui.text(this, "", 36, true, Color.WHITE);
         useFont(timeText, "clock_time");
         timeText.setIncludeFontPadding(false);
+        applySoftShadow(timeText);
         ampmText = Ui.text(this, "", 13, false, 0xCCFFFFFF);
         ampmText.setPadding(dp(4), 0, 0, dp(4));
+        applySoftShadow(ampmText);
         time.addView(timeText);
         time.addView(ampmText);
         box.addView(time, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
@@ -417,6 +419,8 @@ public final class DashboardActivity extends Activity {
         dateText = Ui.text(this, "", 16, true, Color.WHITE);
         useFont(dayText, "clock_date");
         useFont(dateText, "clock_date");
+        applySoftShadow(dayText);
+        applySoftShadow(dateText);
         dayText.setIncludeFontPadding(false);
         dateText.setIncludeFontPadding(false);
         LinearLayout.LayoutParams dayLp = new LinearLayout.LayoutParams(
