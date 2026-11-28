@@ -411,7 +411,7 @@ public final class DashboardActivity extends Activity {
                 px(dateText, h * 0.105f);
                 int side = Math.round(h * 0.075f);
                 time.setPadding(side, Math.round(h * 0.09f), 0, 0);
-                date.setPadding(side, 0, 0, Math.round(h * 0.075f));
+                date.setPadding(side, 0, 0, Math.round(h * 0.085f));
                 weatherCard.fit(h);
             });
         });
@@ -560,34 +560,35 @@ public final class DashboardActivity extends Activity {
             cv.drawCircle(sx, sy, sr, p);
 
             // Aiguilles : heure plus large, minute plus fine avec petit trou transparent sous l'aiguille des heures
-            int layer = cv.saveLayerAlpha(0, 0, getWidth(), getHeight(), HANDS_ALPHA);
-            p.clearShadowLayer();
-            p.setStyle(Paint.Style.STROKE);
-            p.setStrokeCap(Paint.Cap.ROUND);
-            p.setStrokeJoin(Paint.Join.ROUND);
-            p.setColor(0xFFFFFFFF);
+Java
+int layer = cv.saveLayerAlpha(0, 0, getWidth(), getHeight(), HANDS_ALPHA);
+p.clearShadowLayer();
+p.setStyle(Paint.Style.STROKE);
+p.setStrokeCap(Paint.Cap.ROUND);
+p.setStrokeJoin(Paint.Join.ROUND);
+p.setColor(0xFFFFFFFF);
 
-            // Aiguille des heures
-            float hourStroke = a * 0.060f;
-            p.setStrokeWidth(hourStroke);
-            hand(cv, cx, cy, hr * 30f, 0, a * 0.25f);
+// Aiguille des heures
+float hourStroke = a * 0.060f;
+p.setStrokeWidth(hourStroke);
+hand(cv, cx, cy, hr * 30f, 0, a * 0.25f);
 
-            // Aiguille des minutes plus fine
-            float minAngle = min * 6f;
-            float minLen = a * 0.36f;
-            p.setStrokeWidth(a * 0.030f);
-            hand(cv, cx, cy, minAngle, 0, minLen);
+// Aiguille des minutes plus fine
+float minAngle = min * 6f;
+float minLen = a * 0.36f;
+p.setStrokeWidth(a * 0.030f);
+hand(cv, cx, cy, minAngle, 0, minLen);
 
-            // Petit trou transparent placé à l'autre extrémité (sous l'aiguille des heures), plus petit que l'aiguille des heures
-            double mRad = Math.toRadians(minAngle);
-            float ms = (float) Math.sin(mRad), mc = (float) Math.cos(mRad);
-            float holeDist = a * 0.085f;
-            float holeX = cx - ms * holeDist;
-            float holeY = cy + mc * holeDist;
-            float holeR = Math.min(hourStroke * 0.34f, a * 0.019f);
-            cv.drawCircle(holeX, holeY, Math.max(1.5f, holeR), clearPaint);
+// Petit trou transparent placé sous l'aiguille des heures
+double mRad = Math.toRadians(minAngle);
+float ms = (float) Math.sin(mRad), mc = (float) Math.cos(mRad);
+float holeDist = a * 0.065f;
+float holeX = cx - ms * holeDist;
+float holeY = cy + mc * holeDist;
+float holeR = Math.min(hourStroke * 0.34f, a * 0.019f);
+cv.drawCircle(holeX, holeY, Math.max(1.5f, holeR), clearPaint);
 
-            cv.restoreToCount(layer);
+cv.restoreToCount(layer);
 
             postInvalidateDelayed(33);
         }
