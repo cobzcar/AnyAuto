@@ -19,7 +19,7 @@ final class WeatherCard extends FrameLayout {
     private final TextView message, temp, condition;
     private final DashViews.WeatherIcon icon;
 
-    private static final float TEMP_SIZE = 0.24f;
+    private static final float TEMP_SIZE = 0.22f;
 
     WeatherCard(Context c) {
         super(c);
@@ -27,25 +27,30 @@ final class WeatherCard extends FrameLayout {
         content = new LinearLayout(c);
         content.setOrientation(LinearLayout.VERTICAL);
         content.setGravity(Gravity.CENTER_HORIZONTAL);
-        content.setPadding(dp(8), dp(10), dp(16), dp(22));
+        content.setPadding(dp(8), dp(8), dp(14), dp(12));
 
-        temp = Ui.text(c, "", 40, true, Color.WHITE);
+        temp = Ui.text(c, "", 36, true, Color.WHITE);
         temp.setIncludeFontPadding(false);
         applySoftShadow(temp);
         content.addView(temp, wrap());
 
+        // Espaceur supérieur pour centrer verticalement l'icône météo
+        content.addView(new View(c), new LinearLayout.LayoutParams(1, 0, 1f));
+
         icon = new DashViews.WeatherIcon(c);
-        LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(dp(56), dp(56));
-        ilp.topMargin = dp(10);
+        LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(dp(44), dp(44));
         ilp.gravity = Gravity.CENTER_HORIZONTAL;
         content.addView(icon, ilp);
 
+        // Espaceur inférieur pour garder l'icône centrée et Nuageux bien dans le cadre
         content.addView(new View(c), new LinearLayout.LayoutParams(1, 0, 1f));
-        condition = Ui.text(c, "", 15, true, Color.WHITE);
+
+        condition = Ui.text(c, "", 14, true, Color.WHITE);
         condition.setGravity(Gravity.CENTER_HORIZONTAL);
-        condition.setMaxLines(2);
+        condition.setMaxLines(1);
         applySoftShadow(condition);
         content.addView(condition, wrap());
+
         addView(content, new LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT,
                 Gravity.END));
 
@@ -61,15 +66,14 @@ final class WeatherCard extends FrameLayout {
 
     void fit(int h) {
         temp.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, h * TEMP_SIZE);
-        condition.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, h * 0.105f);
-        condition.setMaxWidth(Math.round(h * 0.90f));
+        condition.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, h * 0.095f);
+        condition.setMaxWidth(Math.round(h * 0.85f));
         message.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, h * 0.075f);
         LinearLayout.LayoutParams ilp = (LinearLayout.LayoutParams) icon.getLayoutParams();
-        ilp.width = ilp.height = Math.round(h * 0.36f);
-        ilp.topMargin = Math.round(h * 0.07f);
+        ilp.width = ilp.height = Math.round(h * 0.29f);
         icon.setLayoutParams(ilp);
-        int side = Math.round(h * 0.07f);
-        content.setPadding(side, Math.round(h * 0.075f), side, Math.round(h * 0.14f));
+        int side = Math.round(h * 0.065f);
+        content.setPadding(side, Math.round(h * 0.065f), side, Math.round(h * 0.065f));
     }
 
     void message(String text) {
@@ -85,7 +89,6 @@ final class WeatherCard extends FrameLayout {
         condition.setText(Weather.describe(d.code));
     }
 
-    /** Abaisse le symbole ° vers le haut du chiffre plutôt que de le laisser tout en haut. */
     private static CharSequence formatTempWithLowerDegree(String raw) {
         int idx = raw.indexOf('°');
         if (idx <= 0) return raw;
@@ -98,7 +101,7 @@ final class WeatherCard extends FrameLayout {
         @Override
         public int getSize(Paint paint, CharSequence text, int start, int end, Paint.FontMetricsInt fm) {
             Paint degPaint = new Paint(paint);
-            degPaint.setTextSize(paint.getTextSize() * 0.65f);
+            degPaint.setTextSize(paint.getTextSize() * 0.62f);
             return Math.round(degPaint.measureText(text, start, end));
         }
 
@@ -106,11 +109,10 @@ final class WeatherCard extends FrameLayout {
         public void draw(Canvas canvas, CharSequence text, int start, int end,
                          float x, int top, int y, int bottom, Paint paint) {
             Paint degPaint = new Paint(paint);
-            degPaint.setTextSize(paint.getTextSize() * 0.65f);
+            degPaint.setTextSize(paint.getTextSize() * 0.62f);
             Paint.FontMetrics mainFm = paint.getFontMetrics();
             Paint.FontMetrics degFm = degPaint.getFontMetrics();
-            // Aligne le haut du symbole ° légèrement en dessous du sommet des chiffres
-            float targetTop = mainFm.top + (mainFm.descent - mainFm.ascent) * 0.14f;
+            float targetTop = mainFm.top + (mainFm.descent - mainFm.ascent) * 0.12f;
             float degBaseline = targetTop - degFm.ascent;
             canvas.drawText(text, start, end, x, degBaseline, degPaint);
         }
