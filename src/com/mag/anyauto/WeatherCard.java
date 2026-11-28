@@ -71,7 +71,7 @@ final class WeatherCard extends FrameLayout {
         ilp.width = ilp.height = Math.round(h * 0.29f);
         icon.setLayoutParams(ilp);
         int side = Math.round(h * 0.065f);
-        content.setPadding(side, Math.round(h * 0.065f), side, Math.round(h * 0.065f));
+        content.setPadding(side, Math.round(h * 0.065f), side, Math.round(h * 0.013f));
     }
 
     void message(String text) {
