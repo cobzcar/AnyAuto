@@ -255,7 +255,8 @@ final class DashViews {
             float w = getWidth() - getPaddingLeft() - getPaddingRight();
             float h = getHeight() - getPaddingTop() - getPaddingBottom();
             float s = Math.min(w, h);
-            float cx = getPaddingLeft() + w / 2f, cy = getPaddingTop() + h / 2f;
+            // the gauge in the upper part of the card, the distance driven at the bottom
+            float cx = getPaddingLeft() + w / 2f, cy = getPaddingTop() + Math.min(h * 0.42f, s * 0.5f + (h - s) * 0.2f);
             p.setStyle(Paint.Style.FILL);
 
             // the blocks: one even thickness all along the arc; the lit ones have a soft outer glow
@@ -298,31 +299,31 @@ final class DashViews {
             if (tripKm >= 0) {
                 String t = tripKm >= 100 ? String.valueOf(Math.min(99999, Math.round(tripKm)))
                         : String.format(java.util.Locale.US, "%.1f", tripKm);
+                // big, centred on the card's width by the digits' ink (not their advance), at the bottom
+                float size = Math.min(w * 0.19f, h * 0.13f);
                 p.setTypeface(digital);
-                p.setTextSize(s * 0.11f);
-                float tw = p.measureText(t);
-                p.getTextBounds("8", 0, 1, bounds);
-                float digitH = bounds.height(), y = cy + s * 0.40f, uw;
-                if (km != null) { // the "km" picture, as tall as the digits
-                    uw = digitH * km.getIntrinsicWidth() / (float) km.getIntrinsicHeight();
-                } else {
-                    p.setTypeface(Typeface.DEFAULT_BOLD);
-                    p.setTextSize(s * 0.085f);
-                    uw = p.measureText("km");
-                }
-                float space = s * 0.03f, x0 = cx - (tw + space + uw) / 2f;
+                p.setTextSize(size);
                 p.setTextAlign(Paint.Align.LEFT);
+                p.getTextBounds(t, 0, t.length(), bounds);
+                float inkL = bounds.left, tw = bounds.width();
+                p.getTextBounds("8", 0, 1, bounds);
+                float digitH = bounds.height();
+                float y = getPaddingTop() + h - h * 0.07f;
+                float uw = km != null ? digitH * km.getIntrinsicWidth() / (float) km.getIntrinsicHeight() : 0;
+                if (km == null) {
+                    p.setTypeface(Typeface.DEFAULT_BOLD);
+                    uw = p.measureText("km");
+                    p.setTypeface(digital);
+                }
+                float space = size * 0.25f, x0 = cx - (tw + space + uw) / 2f;
                 p.setColor(0xF2FFFFFF);
-                p.setTypeface(digital);
-                p.setTextSize(s * 0.11f);
-                cv.drawText(t, x0, y, p);
+                cv.drawText(t, x0 - inkL, y, p);
                 float ux = x0 + tw + space;
                 if (km != null) {
                     km.setBounds(Math.round(ux), Math.round(y - digitH), Math.round(ux + uw), Math.round(y));
                     km.draw(cv);
                 } else {
                     p.setTypeface(Typeface.DEFAULT_BOLD);
-                    p.setTextSize(s * 0.085f);
                     cv.drawText("km", ux, y, p);
                 }
             }

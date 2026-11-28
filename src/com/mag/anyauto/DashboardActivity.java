@@ -409,6 +409,23 @@ public final class DashboardActivity extends Activity {
 
         box.addView(weatherCard, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
                 ViewGroup.LayoutParams.MATCH_PARENT, Gravity.END));
+
+        // text sizes follow the card's height (not the screen's density), so the card keeps the
+        // same look on any car screen: time and temperature 25 % of the height, date 10.5 %
+        box.addOnLayoutChangeListener((v, l, t, r, bt, ol, ot, or, ob) -> {
+            int h = bt - t;
+            if (h <= 0 || h == (ob - ot)) return;
+            v.post(() -> {
+                px(timeText, h * 0.25f);
+                px(ampmText, h * 0.08f);
+                px(dayText, h * 0.105f);
+                px(dateText, h * 0.105f);
+                int side = Math.round(h * 0.075f);
+                time.setPadding(side, Math.round(h * 0.09f), 0, 0);
+                date.setPadding(side, 0, 0, Math.round(h * 0.085f));
+                weatherCard.fit(h);
+            });
+        });
         updateClockText();
         return box;
     }
@@ -417,6 +434,10 @@ public final class DashboardActivity extends Activity {
      * Puts the font res/font/NAME.ttf (or .otf) on the text when the file is there: clock_time for
      * the time, clock_date for the day and date. Without it the text keeps the system font.
      */
+    private static void px(TextView v, float size) {
+        v.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, size);
+    }
+
     private void useFont(TextView v, String name) {
         try {
             int id = getResources().getIdentifier(name, "font", getPackageName());
