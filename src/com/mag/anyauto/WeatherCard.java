@@ -29,7 +29,7 @@ final class WeatherCard extends FrameLayout {
 
         temp = Ui.text(c, "", 36, true, Color.WHITE);
         temp.setIncludeFontPadding(false);
-        content.addView(temp);
+        content.addView(temp, wrap());
 
         icon = new DashViews.WeatherIcon(c);
         LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(dp(46), dp(46));
@@ -41,8 +41,7 @@ final class WeatherCard extends FrameLayout {
         condition = Ui.text(c, "", 15, true, Color.WHITE);
         condition.setGravity(Gravity.CENTER_HORIZONTAL);
         condition.setMaxLines(2);
-        condition.setEllipsize(TextUtils.TruncateAt.END);
-        content.addView(condition);
+        content.addView(condition, wrap());
         addView(content, new LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT,
                 Gravity.END));
 
@@ -59,6 +58,7 @@ final class WeatherCard extends FrameLayout {
     void fit(int h) {
         temp.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, h * 0.25f);
         condition.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, h * 0.10f);
+        condition.setMaxWidth(Math.round(h * 0.85f)); // a long one ("Partiellement nuageux") goes on 2 lines
         message.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, h * 0.075f);
         LinearLayout.LayoutParams ilp = (LinearLayout.LayoutParams) icon.getLayoutParams();
         ilp.width = ilp.height = Math.round(h * 0.30f);
@@ -80,6 +80,17 @@ final class WeatherCard extends FrameLayout {
         icon.setKind(d.kind);
         temp.setText(d.temp + "°");
         condition.setText(Weather.describe(d.code));
+    }
+
+    /**
+     * Its own width (not the column's, which a vertical LinearLayout gives by default: the
+     * condition was then cut to the width of the icon, "Nuag" for "Nuageux"), centred.
+     */
+    private static LinearLayout.LayoutParams wrap() {
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.gravity = Gravity.CENTER_HORIZONTAL;
+        return lp;
     }
 
     private int dp(float v) {
