@@ -557,7 +557,6 @@ public final class DashboardActivity extends Activity {
             cv.drawCircle(sx, sy, sr, p);
 
             // Aiguilles : heure plus large, minute plus fine avec petit trou transparent sous l'aiguille des heures
-Java
 int layer = cv.saveLayerAlpha(0, 0, getWidth(), getHeight(), HANDS_ALPHA);
 p.clearShadowLayer();
 p.setStyle(Paint.Style.STROKE);
