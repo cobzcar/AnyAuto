@@ -402,6 +402,7 @@ public final class DashboardActivity extends Activity {
         time.setGravity(Gravity.BOTTOM);
         timeText = Ui.text(this, "", 36, true, Color.WHITE);
         useFont(timeText, "clock_time");
+        timeText.setTypeface(timeText.getTypeface(), android.graphics.Typeface.BOLD);
         timeText.setIncludeFontPadding(false);
         applySoftShadow(timeText);
         ampmText = Ui.text(this, "", 13, false, 0xCCFFFFFF);
