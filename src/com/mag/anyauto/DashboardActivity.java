@@ -257,9 +257,6 @@ public final class DashboardActivity extends Activity {
     static final String EXTRA_PREVIEW = "preview";
     private boolean preview;
 
-    /** Space between the day and the date as a part of the clock card's height (negative: closer). */
-    private static final float DATE_GAP = 0.01f;
-
     /** The clock face's height as a part of the clock card's (the marks, the drop and the hands follow). */
     private static final float FACE_HEIGHT = 0.97f;
 
@@ -420,12 +417,14 @@ public final class DashboardActivity extends Activity {
         dateText = Ui.text(this, "", 16, true, Color.WHITE);
         useFont(dayText, "clock_date");
         useFont(dateText, "clock_date");
-        // no font padding above and below, so the two lines sit close; DATE_GAP sets the space
         dayText.setIncludeFontPadding(false);
         dateText.setIncludeFontPadding(false);
-        date.addView(dayText);
+        LinearLayout.LayoutParams dayLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        dayLp.topMargin = dp(2);
+        date.addView(dayText, dayLp);
         date.addView(dateText);
-        date.setPadding(dp(18), 0, 0, dp(14));
+        date.setPadding(dp(18), 0, 0, dp(12));
         box.addView(date, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM | Gravity.START));
 
@@ -442,12 +441,9 @@ public final class DashboardActivity extends Activity {
                 px(ampmText, h * 0.08f);
                 px(dayText, h * 0.105f);
                 px(dateText, h * 0.105f);
-                LinearLayout.LayoutParams gap = (LinearLayout.LayoutParams) dateText.getLayoutParams();
-                gap.topMargin = Math.round(h * DATE_GAP);
-                dateText.setLayoutParams(gap);
                 int side = Math.round(h * 0.075f);
                 time.setPadding(side, Math.round(h * 0.09f), 0, 0);
-                date.setPadding(side, 0, 0, Math.round(h * 0.085f));
+                date.setPadding(side, 0, 0, Math.round(h * 0.075f));
                 weatherCard.fit(h);
             });
         });
