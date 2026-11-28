@@ -383,9 +383,6 @@ public final class DashboardActivity extends Activity {
         dateText = Ui.text(this, "", 16, true, Color.WHITE);
         useFont(dayText, "clock_date");
         useFont(dateText, "clock_date");
-        dayText.setIncludeFontPadding(false);
-        dateText.setIncludeFontPadding(false);
-        dateText.setMaxLines(1);
         applySoftShadow(dayText);
         applySoftShadow(dateText);
 
