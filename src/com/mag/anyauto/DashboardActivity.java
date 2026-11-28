@@ -46,12 +46,6 @@ import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-/**
- * The dashboard on the car display, laid out like Android Auto's own: the live map on the left,
- * the clock over the Poweramp widget in the middle, the weather over the speed on the right. It
- * is an ordinary activity: DisplayService starts it on the virtual display, the display draws it
- * into the car, and the car's taps reach it as touches.
- */
 public final class DashboardActivity extends Activity {
     private static final int TEXT2 = Color.rgb(170, 176, 188);
     private static final long WEATHER_EVERY_MS = 30 * 60 * 1000L;
@@ -455,11 +449,6 @@ public final class DashboardActivity extends Activity {
         return s.isEmpty() ? s : Character.toUpperCase(s.charAt(0)) + s.substring(1);
     }
 
-    /**
-     * Cadran avec effet gooey des secondes intact et aiguilles tracées par code :
-     * aiguille des minutes plus fine avec un cercle évidé/transparent à son extrémité
-     * qui laisse voir le fond et chevauche l'aiguille des heures.
-     */
     private static final class CustomHandsClock extends View {
         static final float ASPECT = 659f / 638f;
         private static final float[] TRACK = {
@@ -491,6 +480,7 @@ public final class DashboardActivity extends Activity {
             int id = c.getResources().getIdentifier("clock_face", "drawable", c.getPackageName());
             logo = id != 0 ? c.getDrawable(id) : null;
             clearPaint.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.CLEAR));
+            clearPaint.setStyle(Paint.Style.FILL);
         }
 
         @Override
@@ -537,8 +527,8 @@ public final class DashboardActivity extends Activity {
             float cx = getWidth() / 2f, cy = getHeight() / 2f, a = lw;
             if (a <= 0) return;
 
+            p.clearShadowLayer();
             p.setStyle(Paint.Style.FILL);
-            p.setShadowLayer(6f, 0f, 3f, 0xAA000000);
             if (logo != null) {
                 logo.draw(cv);
             } else {
@@ -558,21 +548,18 @@ public final class DashboardActivity extends Activity {
                 float x = mx[i], y = my[i], dr = a * (i % 3 == 0 ? BIG : SMALL);
                 float near = 0f;
                 if (bridge(sx, sy, sr, x, y, dr)) {
-                    p.clearShadowLayer();
                     p.setColor(DROP);
                     cv.drawPath(goo, p);
                     float d = (float) Math.hypot(x - sx, y - sy);
                     near = Math.max(0f, Math.min(1f, 1f - (d - sr) / (dr * 4f)));
                 }
-                p.setShadowLayer(6f, 0f, 3f, 0xAA000000);
                 p.setColor(mix(MARK, DROP, near));
                 cv.drawCircle(x, y, dr, p);
             }
-            p.clearShadowLayer();
             p.setColor(DROP);
             cv.drawCircle(sx, sy, sr, p);
 
-            // Aiguilles : heure plus épaisse, minute plus fine avec cercle évidé/transparent à l'extrémité
+            // Aiguilles : heure plus large, minute plus fine avec petit trou transparent sous l'aiguille des heures
             int layer = cv.saveLayerAlpha(0, 0, getWidth(), getHeight(), HANDS_ALPHA);
             p.clearShadowLayer();
             p.setStyle(Paint.Style.STROKE);
@@ -581,28 +568,24 @@ public final class DashboardActivity extends Activity {
             p.setColor(0xFFFFFFFF);
 
             // Aiguille des heures
-            p.setStrokeWidth(a * 0.055f);
+            float hourStroke = a * 0.060f;
+            p.setStrokeWidth(hourStroke);
             hand(cv, cx, cy, hr * 30f, 0, a * 0.25f);
 
-            // Aiguille des minutes plus fine + rond transparent à l'extrémité (chevauchant l'aiguille des heures)
+            // Aiguille des minutes plus fine
             float minAngle = min * 6f;
             float minLen = a * 0.36f;
-            float ringRadius = a * 0.042f;
-            float ringStroke = a * 0.020f;
+            p.setStrokeWidth(a * 0.030f);
+            hand(cv, cx, cy, minAngle, 0, minLen);
+
+            // Petit trou transparent placé à l'autre extrémité (sous l'aiguille des heures), plus petit que l'aiguille des heures
             double mRad = Math.toRadians(minAngle);
             float ms = (float) Math.sin(mRad), mc = (float) Math.cos(mRad);
-            float endX = cx + ms * minLen;
-            float endY = cy - mc * minLen;
-
-            p.setStrokeWidth(a * 0.032f);
-            hand(cv, cx, cy, minAngle, 0, Math.max(0f, minLen - ringRadius * 0.7f));
-
-            // Anneau à l'extrémité avec centre évidé (CLEAR) pour laisser voir le fond bordeaux
-            p.setStyle(Paint.Style.STROKE);
-            p.setStrokeWidth(ringStroke);
-            cv.drawCircle(endX, endY, ringRadius, p);
-            clearPaint.setStyle(Paint.Style.FILL);
-            cv.drawCircle(endX, endY, Math.max(1f, ringRadius - ringStroke * 0.5f), clearPaint);
+            float holeDist = a * 0.085f;
+            float holeX = cx - ms * holeDist;
+            float holeY = cy + mc * holeDist;
+            float holeR = Math.min(hourStroke * 0.34f, a * 0.019f);
+            cv.drawCircle(holeX, holeY, Math.max(1.5f, holeR), clearPaint);
 
             cv.restoreToCount(layer);
 
