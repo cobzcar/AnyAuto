@@ -375,7 +375,7 @@ public final class DashboardActivity extends Activity {
         time.addView(ampmText);
         box.addView(time, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP | Gravity.START));
-        time.setPadding(dp(18), dp(14), 0, 0);
+        time.setPadding(dp(18), dp(10), 0, 0);
 
         LinearLayout date = new LinearLayout(this);
         date.setOrientation(LinearLayout.VERTICAL);
