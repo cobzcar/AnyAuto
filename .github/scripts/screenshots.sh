@@ -5,6 +5,14 @@
 # crash.txt (empty when nothing crashed).
 set -x
 mkdir -p shots
+# French, 24 h, like the phone in the car (root is allowed on google_apis images)
+adb root; sleep 3
+adb shell setprop persist.sys.locale fr-FR
+adb shell setprop ctl.restart zygote
+adb wait-for-device
+until [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = "1" ]; do sleep 2; done
+sleep 5
+adb shell settings put system time_12_24 24
 # a car-like landscape shape (about 1.8 : 1) once the dashboard turns the screen
 adb shell wm size 1080x1950
 adb shell settings put system accelerometer_rotation 0
@@ -13,12 +21,9 @@ adb shell pm grant com.mag.anyauto android.permission.ACCESS_FINE_LOCATION
 adb shell pm grant com.mag.anyauto android.permission.ACCESS_COARSE_LOCATION
 adb logcat -c
 
-# a GPS fix in Paris at 45 knots (about 83 km/h), as an NMEA sentence with its checksum
+# a GPS fix in Paris moving at 45 knots (about 83 km/h): longitude latitude altitude satellites speed
 nmea() {
-  local body="GPRMC,$(date -u +%H%M%S).00,A,4851.000,N,00221.000,E,45.0,90.0,$(date -u +%d%m%y),,,A"
-  local sum
-  sum=$(python3 -c "import sys,functools;print('%02X'%functools.reduce(lambda a,c:a^ord(c),sys.argv[1],0))" "$body")
-  adb emu geo nmea "\$$body*$sum"
+  adb emu geo fix 2.35 48.85 35 8 45
 }
 
 adb shell am start -n com.mag.anyauto/.DashboardActivity --ez preview true
