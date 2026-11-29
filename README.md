@@ -50,7 +50,7 @@ weather card (see below), and location only by its speed and weather cards.
 ## Install
 
 1. Download **AnyAuto-<version>.apk** from the
-   [latest release](https://github.com/GitMag/AnyAuto/releases/latest) on the phone.
+   [latest release](https://github.com/cobzcar/AnyAuto/releases/latest) on the phone.
 2. Open UnknownAuto, tap **Load APK or XAPK…**, pick the APK and tap **Install**. For the
    desktop head unit, a normal install is enough.
 3. Add AnyAuto to Android Auto's launcher (Android Auto settings → *Customize launcher*).
