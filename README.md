@@ -1,11 +1,11 @@
-# AnyAuto
+# AnyAuto MG 2023
 
 > **Dashboard (branche `dashboard`)** : tous les réglages de taille, de position et d'apparence sont expliqués dans **[DASHBOARD.md](DASHBOARD.md)**.
 
 [![Download APK](https://img.shields.io/github/v/release/GitMag/AnyAuto?label=download%20APK&logo=android&color=success)](https://github.com/GitMag/AnyAuto/releases/latest)
 [![Support on Ko-fi](https://img.shields.io/badge/support-Ko--fi-FF5E5B?logo=ko-fi&logoColor=white)](https://ko-fi.com/forsblomdev)
 
-<p align="center"><img src="docs/icon.svg" alt="AnyAuto icon" width="128"></p>
+<p align="center"><img src="res/drawable/ic_launcher_bg.png" alt="AnyAuto icon" width="128"></p>
 
 AnyAuto puts **ordinary phone apps on the Android Auto screen**: a browser, a video app,
 Settings, or anything else with a launcher icon. You don't change the apps. AnyAuto runs them
@@ -201,14 +201,6 @@ Android Auto (car screen)                AnyAuto app process              Shizuk
 
 ## Source
 
-`src/com/mag/anyauto/` holds the phone app and the Shizuku service, and
-`src/com/mag/anyauto/car/` the Android Auto side. Logs:
-`adb logcat -s AnyAuto AnyAuto.shell AnyAuto.car`.
-
-## Support
-
-AnyAuto is free and stays free. If it got your apps into the car and you'd like to say
-thanks, you can [buy me a coffee on Ko‑fi](https://ko-fi.com/forsblomdev).
 
 ## License
 
