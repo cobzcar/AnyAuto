@@ -5,7 +5,7 @@
 [![Download APK](https://img.shields.io/github/v/release/GitMag/AnyAuto?label=download%20APK&logo=android&color=success)](https://github.com/GitMag/AnyAuto/releases/latest)
 [![Support on Ko-fi](https://img.shields.io/badge/support-Ko--fi-FF5E5B?logo=ko-fi&logoColor=white)](https://ko-fi.com/forsblomdev)
 
-<p align="center"><img src="docs/icon.svg" alt="AnyAuto icon" width="128"></p>
+<p align="center"><img src="res\draxable\ic_launcher_bg.png" alt="AnyAuto icon" width="128"></p>
 
 AnyAuto puts **ordinary phone apps on the Android Auto screen**: a browser, a video app,
 Settings, or anything else with a launcher icon. You don't change the apps. AnyAuto runs them
