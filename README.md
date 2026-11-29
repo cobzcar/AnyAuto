@@ -1,5 +1,7 @@
 # AnyAuto
 
+> **Dashboard (branche `dashboard`)** : tous les réglages de taille, de position et d'apparence sont expliqués dans **[DASHBOARD.md](DASHBOARD.md)**.
+
 [![Download APK](https://img.shields.io/github/v/release/GitMag/AnyAuto?label=download%20APK&logo=android&color=success)](https://github.com/GitMag/AnyAuto/releases/latest)
 [![Support on Ko-fi](https://img.shields.io/badge/support-Ko--fi-FF5E5B?logo=ko-fi&logoColor=white)](https://ko-fi.com/forsblomdev)
 
