@@ -561,8 +561,9 @@ public final class DashboardActivity extends Activity {
             p.setColor(DROP);
             cv.drawCircle(sx, sy, sr, p);
 
-            // the hands: each one see-through on its own (so where they cross shows both, brighter),
-            // with a hole at the pivot through both, where the background shows
+            // the hands: each one see-through on its own (so where they cross shows both, brighter);
+            // the minute hand, on top, has a hole at its pivot end: the hour hand and the background
+            // show through it (the hour hand has none)
             p.clearShadowLayer();
             p.setStyle(Paint.Style.STROKE);
             p.setStrokeCap(Paint.Cap.ROUND);
@@ -574,7 +575,6 @@ public final class DashboardActivity extends Activity {
             int layer = cv.saveLayerAlpha(0, 0, getWidth(), getHeight(), HANDS_ALPHA);
             p.setStrokeWidth(hourW);
             hand(cv, cx, cy, hr * 30f, 0, a * 0.25f);
-            cv.drawCircle(cx, cy, hole, clearPaint);
             cv.restoreToCount(layer);
 
             layer = cv.saveLayerAlpha(0, 0, getWidth(), getHeight(), HANDS_ALPHA);
