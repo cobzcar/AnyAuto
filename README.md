@@ -2,8 +2,7 @@
 
 > **Dashboard (branche `dashboard`)** : tous les réglages de taille, de position et d'apparence sont expliqués dans **[DASHBOARD.md](DASHBOARD.md)**.
 
-[![Download APK](https://img.shields.io/github/v/release/GitMag/AnyAuto?label=download%20APK&logo=android&color=success)](https://github.com/GitMag/AnyAuto/releases/latest)
-[![Support on Ko-fi](https://img.shields.io/badge/support-Ko--fi-FF5E5B?logo=ko-fi&logoColor=white)](https://ko-fi.com/forsblomdev)
+[![Download APK](https://img.shields.io/github/v/release/cobzcar/AnyAuto?label=download%20APK&logo=android&color=success)](https://github.com/cobzcar/AnyAuto/releases/latest)
 
 <p align="center"><img src="res/drawable/ic_launcher_bg.png" alt="AnyAuto icon" width="128"></p>
 
@@ -16,7 +15,7 @@ It uses [Shizuku](https://shizuku.rikka.app/), so you don't need root or a compu
 car. It has no account and no analytics. In this fork, internet is used only by the dashboard's
 weather card (see below), and location only by its speed and weather cards.
 
-**[Download the APK](https://github.com/GitMag/AnyAuto/releases/latest)** from the latest release.
+**[Download the APK](https://github.com/cobzcar/AnyAuto/releases/latest)** from the latest release.
 
 <p align="center"><img src="docs/screenshots/car-app.png" alt="Firefox showing a Wikipedia page on the Android Auto screen through AnyAuto" width="800"></p>
 
