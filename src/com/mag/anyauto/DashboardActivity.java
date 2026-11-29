@@ -464,7 +464,7 @@ public final class DashboardActivity extends Activity {
         private static final int MARK = 0x66FFFFFF, DROP = 0xFF4DA3FF;
         private static final int HANDS_ALPHA = 150;
         /** Hand widths as parts of the logo's width, and the pivot hole's radius as a part of the minute hand's width. */
-        private static final float HOUR_WIDTH = 0.060f, MINUTE_WIDTH = 0.042f, HOLE = 0.34f;
+        private static final float HOUR_WIDTH = 0.060f, MINUTE_WIDTH = 0.042f, HOLE = 0.36f;
         private static final int N = TRACK.length / 2;
 
         private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
