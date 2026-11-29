@@ -2,7 +2,13 @@ name: Build APK
 
 on:
   push:
+    paths-ignore:
+      - '**.md'   # a change to the guides alone doesn't rebuild
   workflow_dispatch:
+
+# to publish the APK in Releases
+permissions:
+  contents: write
 
 jobs:
   build:
@@ -39,3 +45,26 @@ jobs:
         with:
           name: AnyAuto-apk
           path: anyauto.apk
+
+      # The APK itself (no zip) in Releases: one release per branch, replaced at each build,
+      # e.g. "AnyAuto (dashboard)" with AnyAuto-dashboard.apk. The main branch's is marked latest.
+      - name: Publish the APK in Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          BRANCH="${GITHUB_REF_NAME//\//-}"
+          TAG="build-$BRANCH"
+          APK="AnyAuto-$BRANCH.apk"
+          cp anyauto.apk "$APK"
+          WHEN="$(TZ=Europe/Paris date '+%d/%m/%Y %H:%M')"
+          MSG="$(git log -1 --pretty=%s)"
+          gh release delete "$TAG" --yes --cleanup-tag 2>/dev/null || true
+          LATEST="--latest=false"
+          [ "$BRANCH" = "main" ] && LATEST="--latest"
+          gh release create "$TAG" "$APK" --target "$GITHUB_SHA" $LATEST \
+            --title "AnyAuto ($BRANCH) - $WHEN" \
+            --notes "Compilé automatiquement le $WHEN depuis la branche $BRANCH.
+
+          Dernier changement : $MSG
+
+          Télécharge $APK ci-dessous et installe-le sur le téléphone."
