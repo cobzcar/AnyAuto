@@ -28,5 +28,7 @@ nmea
 sleep 1
 adb exec-out screencap -p > shots/dashboard-2.png
 adb logcat -d -b crash > shots/crash.txt || true
+[ -s shots/crash.txt ] || echo "Aucun plantage." > shots/crash.txt   # (an empty file cannot be uploaded)
 adb logcat -d | grep -iE "anyauto|AndroidRuntime" | tail -200 > shots/log.txt || true
+[ -s shots/log.txt ] || echo "(vide)" > shots/log.txt
 ls -la shots
