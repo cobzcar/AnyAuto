@@ -1,12 +1,14 @@
 # Dashboard AnyAuto : guide des réglages
 
-Ce guide regroupe tous les réglages de taille, de position et d'apparence du dashboard
-(branche `dashboard`). Chaque modification enregistrée sur GitHub relance la compilation :
-l'APK se récupère dans l'onglet **Actions**, dernier « Build APK ».
+Ce guide regroupe tous les réglages de taille, de position et d'apparence du dashboard.
+Chaque modification enregistrée sur GitHub relance la compilation, et l'APK (directement, sans
+zip) arrive dans **[Releases](https://github.com/cobzcar/AnyAuto/releases)** :
+`AnyAuto-main.apk` pour la branche `main`, `AnyAuto-dashboard.apk` pour la branche
+`dashboard`. Chaque build remplace le précédent. (Une modification des fichiers `.md` seuls
+ne relance pas la compilation.)
 
-**Pour modifier un fichier** : sur GitHub, choisis la branche **dashboard** (bouton en haut à
-gauche qui affiche « main »), ouvre le fichier, clique sur ✏️, change la valeur, puis
-**Commit changes**.
+**Pour modifier un fichier** : sur GitHub, ouvre le fichier, clique sur ✏️, change la valeur,
+puis **Commit changes**.
 
 **Pour voir le résultat sans aller dans la voiture** : dans AnyAuto, ouvre les réglages du
 dashboard, puis **Aperçu sur le téléphone**. Le dashboard s'affiche en paysage, sans la
@@ -168,9 +170,10 @@ Fichier : `src/com/mag/anyauto/MusicCard.java`
 
 ## 6. À savoir
 
-- **Branche** : tout le dashboard est sur `dashboard`. La page d'accueil du dépôt affiche
-  `main` par défaut.
-- **Une erreur de compilation ?** L'onglet Actions affiche une croix rouge. Annule ta dernière
+- **Branches** : `main` et `dashboard` contiennent le même dashboard (fusionnées le
+  29/11/2026). Modifie de préférence `main`, celle de la page d'accueil.
+- **Une erreur de compilation ?** L'onglet Actions affiche une croix rouge et aucun nouvel
+  APK n'arrive dans Releases. Annule ta dernière
   modification (ou demande-moi de regarder).
 - **Pièges connus** : dans une colonne de textes (date, météo), un texte sans sa propre
   largeur prend celle du texte voisin et se fait couper (« Nuag », « 28 nov »). C'est déjà
