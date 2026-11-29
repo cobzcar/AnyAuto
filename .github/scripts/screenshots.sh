@@ -26,7 +26,17 @@ nmea() {
   adb emu geo fix 2.35 48.85 35 8 45
 }
 
-adb shell am start -n com.mag.anyauto/.DashboardActivity --ez preview true
+# after the restart the phone may still be busy: unlock, then start until the dashboard is in front
+sleep 15
+adb shell input keyevent 82
+adb shell wm dismiss-keyguard
+for try in 1 2 3 4 5 6; do
+  adb shell am start -W -n com.mag.anyauto/.DashboardActivity --ez preview true
+  sleep 4
+  adb shell dumpsys activity activities | grep -q "ResumedActivity.*com.mag.anyauto" && break
+  echo "dashboard not in front yet (try $try)"
+  sleep 5
+done
 for i in $(seq 1 20); do nmea; sleep 1; done   # time for the layout, the weather and the speed
 adb exec-out screencap -p > shots/dashboard-1.png
 nmea
