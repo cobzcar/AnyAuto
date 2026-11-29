@@ -23,7 +23,7 @@ final class WeatherCard extends FrameLayout {
     /** How far the ° goes up, as a part of its own ascent (more: higher). */
     private static final float DEGREE_RAISE = 0.45f;
     /** Space under "Nuageux" and under the icon, as parts of the card's height (more: higher). */
-    private static final float CONDITION_LIFT = 0.055f, ICON_LIFT = 0.025f;
+    private static final float CONDITION_LIFT = 0.055f, ICON_LIFT = 0.028f;
 
     WeatherCard(Context c) {
         super(c);
