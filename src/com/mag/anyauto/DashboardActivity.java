@@ -390,7 +390,10 @@ public final class DashboardActivity extends Activity {
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         dayLp.topMargin = dp(2);
         date.addView(dayText, dayLp);
-        date.addView(dateText);
+        // its own width: by default a vertical LinearLayout gives it the column's, here the day's
+        // width ("Samedi"), which cut "28 novembre" to "28 nov"
+        date.addView(dateText, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         date.setPadding(dp(18), 0, 0, dp(12));
         box.addView(date, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM | Gravity.START));
@@ -460,6 +463,8 @@ public final class DashboardActivity extends Activity {
         private static final float BIG = 0.032f, SMALL = 0.018f, DROP_R = 0.034f;
         private static final int MARK = 0x66FFFFFF, DROP = 0xFF4DA3FF;
         private static final int HANDS_ALPHA = 150;
+        /** Hand widths as parts of the logo's width, and the pivot hole's radius as a part of the minute hand's width. */
+        private static final float HOUR_WIDTH = 0.060f, MINUTE_WIDTH = 0.042f, HOLE = 0.32f;
         private static final int N = TRACK.length / 2;
 
         private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -556,35 +561,27 @@ public final class DashboardActivity extends Activity {
             p.setColor(DROP);
             cv.drawCircle(sx, sy, sr, p);
 
-            // Aiguilles : heure plus large, minute plus fine avec petit trou transparent sous l'aiguille des heures
-int layer = cv.saveLayerAlpha(0, 0, getWidth(), getHeight(), HANDS_ALPHA);
-p.clearShadowLayer();
-p.setStyle(Paint.Style.STROKE);
-p.setStrokeCap(Paint.Cap.ROUND);
-p.setStrokeJoin(Paint.Join.ROUND);
-p.setColor(0xFFFFFFFF);
+            // the hands: each one see-through on its own (so where they cross shows both, brighter),
+            // with a hole at the pivot through both, where the background shows
+            p.clearShadowLayer();
+            p.setStyle(Paint.Style.STROKE);
+            p.setStrokeCap(Paint.Cap.ROUND);
+            p.setStrokeJoin(Paint.Join.ROUND);
+            p.setColor(0xFFFFFFFF);
+            float hourW = a * HOUR_WIDTH, minW = a * MINUTE_WIDTH;
+            float hole = minW * HOLE;
 
-// Aiguille des heures
-float hourStroke = a * 0.060f;
-p.setStrokeWidth(hourStroke);
-hand(cv, cx, cy, hr * 30f, 0, a * 0.25f);
+            int layer = cv.saveLayerAlpha(0, 0, getWidth(), getHeight(), HANDS_ALPHA);
+            p.setStrokeWidth(hourW);
+            hand(cv, cx, cy, hr * 30f, 0, a * 0.25f);
+            cv.drawCircle(cx, cy, hole, clearPaint);
+            cv.restoreToCount(layer);
 
-// Aiguille des minutes plus fine
-float minAngle = min * 6f;
-float minLen = a * 0.36f;
-p.setStrokeWidth(a * 0.030f);
-hand(cv, cx, cy, minAngle, 0, minLen);
-
-// Petit trou transparent placé sous l'aiguille des heures
-double mRad = Math.toRadians(minAngle);
-float ms = (float) Math.sin(mRad), mc = (float) Math.cos(mRad);
-float holeDist = a * 0.065f;
-float holeX = cx - ms * holeDist;
-float holeY = cy + mc * holeDist;
-float holeR = Math.min(hourStroke * 0.34f, a * 0.019f);
-cv.drawCircle(holeX, holeY, Math.max(1.5f, holeR), clearPaint);
-
-cv.restoreToCount(layer);
+            layer = cv.saveLayerAlpha(0, 0, getWidth(), getHeight(), HANDS_ALPHA);
+            p.setStrokeWidth(minW);
+            hand(cv, cx, cy, min * 6f, 0, a * 0.36f);
+            cv.drawCircle(cx, cy, hole, clearPaint);
+            cv.restoreToCount(layer);
 
             postInvalidateDelayed(33);
         }

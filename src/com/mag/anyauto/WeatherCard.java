@@ -20,6 +20,10 @@ final class WeatherCard extends FrameLayout {
     private final DashViews.WeatherIcon icon;
 
     private static final float TEMP_SIZE = 0.22f;
+    /** How far the ° goes up, as a part of its own ascent (more: higher). */
+    private static final float DEGREE_RAISE = 0.45f;
+    /** Space under "Nuageux" and under the icon, as parts of the card's height (more: higher). */
+    private static final float CONDITION_LIFT = 0.055f, ICON_LIFT = 0.025f;
 
     WeatherCard(Context c) {
         super(c);
@@ -69,9 +73,10 @@ final class WeatherCard extends FrameLayout {
         message.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, h * 0.075f);
         LinearLayout.LayoutParams ilp = (LinearLayout.LayoutParams) icon.getLayoutParams();
         ilp.width = ilp.height = Math.round(h * 0.29f);
+        ilp.bottomMargin = Math.round(h * ICON_LIFT);
         icon.setLayoutParams(ilp);
         int side = Math.round(h * 0.065f);
-        content.setPadding(side, Math.round(h * 0.065f), side, Math.round(h * 0.013f));
+        content.setPadding(side, Math.round(h * 0.065f), side, Math.round(h * CONDITION_LIFT));
     }
 
     void message(String text) {
@@ -93,14 +98,15 @@ final class WeatherCard extends FrameLayout {
         SpannableString sb = new SpannableString(raw);
         sb.setSpan(new RelativeSizeSpan(0.62f), idx, raw.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         sb.setSpan(new SuperscriptSpan() {
+            // up (ascent is negative), so the top of the small ° meets the top of the digits
             @Override
             public void updateDrawState(TextPaint tp) {
-                tp.baselineShift += Math.round(tp.ascent() * -0.22f);
+                tp.baselineShift += Math.round(tp.ascent() * DEGREE_RAISE);
             }
 
             @Override
             public void updateMeasureState(TextPaint tp) {
-                tp.baselineShift += Math.round(tp.ascent() * -0.22f);
+                tp.baselineShift += Math.round(tp.ascent() * DEGREE_RAISE);
             }
         }, idx, raw.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         return sb;
